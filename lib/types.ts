@@ -5,8 +5,6 @@ export type SubscriptionTier = 'free' | 'basic' | 'premium';
 export interface User {
   id: string;
   username: string;
-  lang: 'ar' | 'en';
-  roomPref: 'mixed' | 'women' | 'men';
   optInNotifications: boolean;
   quietHoursStart: number | null;
   quietHoursEnd: number | null;
@@ -176,14 +174,14 @@ export const ROOM_CATEGORIES = [
   { key: 'grief', label: 'Grief', labelAr: 'الحزن', icon: 'leaf' as const },
 ] as const;
 
-export const MOODS: { key: MoodType; label: string; labelAr: string; icon: string; color: string }[] = [
-  { key: 'calm', label: 'Calm', labelAr: 'هادئ', icon: 'water', color: '#4CAF7D' },
-  { key: 'hopeful', label: 'Hopeful', labelAr: 'متفائل', icon: 'sunny', color: '#7BC67E' },
-  { key: 'anxious', label: 'Anxious', labelAr: 'قلق', icon: 'pulse', color: '#F5C842' },
-  { key: 'overwhelmed', label: 'Overwhelmed', labelAr: 'مرهق', icon: 'thunderstorm', color: '#F5A623' },
-  { key: 'lonely', label: 'Lonely', labelAr: 'وحيد', icon: 'rainy', color: '#9BB8D3' },
-  { key: 'sad', label: 'Sad', labelAr: 'حزين', icon: 'cloudy', color: '#8B8FC7' },
-  { key: 'angry', label: 'Angry', labelAr: 'غاضب', icon: 'flame', color: '#E05757' },
+export const MOODS: { key: MoodType; label: string; labelAr: string; emoji: string; color: string }[] = [
+  { key: 'calm', label: 'Calm', labelAr: '\u0647\u0627\u062F\u0626', emoji: '\u{1F60C}', color: '#4CAF7D' },
+  { key: 'hopeful', label: 'Hopeful', labelAr: '\u0645\u062A\u0641\u0627\u0626\u0644', emoji: '\u{1F60A}', color: '#7BC67E' },
+  { key: 'anxious', label: 'Anxious', labelAr: '\u0642\u0644\u0642', emoji: '\u{1F630}', color: '#F5C842' },
+  { key: 'overwhelmed', label: 'Overwhelmed', labelAr: '\u0645\u0631\u0647\u0642', emoji: '\u{1F616}', color: '#F5A623' },
+  { key: 'lonely', label: 'Lonely', labelAr: '\u0648\u062D\u064A\u062F', emoji: '\u{1F614}', color: '#9BB8D3' },
+  { key: 'sad', label: 'Sad', labelAr: '\u062D\u0632\u064A\u0646', emoji: '\u{1F622}', color: '#8B8FC7' },
+  { key: 'angry', label: 'Angry', labelAr: '\u063A\u0627\u0636\u0628', emoji: '\u{1F621}', color: '#E05757' },
 ];
 
 export const CHECKIN_TOPICS = [

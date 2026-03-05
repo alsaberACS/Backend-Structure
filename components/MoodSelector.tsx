@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import type { MoodType } from '@/lib/types';
@@ -33,12 +32,8 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
               ]}
               testID={`mood-${mood.key}`}
             >
-              <View style={[styles.iconCircle, { backgroundColor: isSelected ? mood.color + '22' : Colors.surfaceElevated }]}>
-                <Ionicons
-                  name={mood.icon as any}
-                  size={24}
-                  color={isSelected ? mood.color : Colors.textTertiary}
-                />
+              <View style={[styles.emojiCircle, { backgroundColor: isSelected ? mood.color + '22' : Colors.surfaceElevated }]}>
+                <Text style={styles.emoji}>{mood.emoji}</Text>
               </View>
               <Text style={[styles.moodLabel, isSelected && { color: mood.color, fontFamily: 'Inter_600SemiBold' }]}>
                 {mood.label}
@@ -61,12 +56,8 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
               ]}
               testID={`mood-${mood.key}`}
             >
-              <View style={[styles.iconCircle, { backgroundColor: isSelected ? mood.color + '22' : Colors.surfaceElevated }]}>
-                <Ionicons
-                  name={mood.icon as any}
-                  size={24}
-                  color={isSelected ? mood.color : Colors.textTertiary}
-                />
+              <View style={[styles.emojiCircle, { backgroundColor: isSelected ? mood.color + '22' : Colors.surfaceElevated }]}>
+                <Text style={styles.emoji}>{mood.emoji}</Text>
               </View>
               <Text style={[styles.moodLabel, isSelected && { color: mood.color, fontFamily: 'Inter_600SemiBold' }]}>
                 {mood.label}
@@ -98,12 +89,15 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     gap: 6,
   },
-  iconCircle: {
+  emojiCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  emoji: {
+    fontSize: 28,
   },
   moodLabel: {
     fontSize: 11,

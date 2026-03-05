@@ -20,7 +20,7 @@ export function CheckInCard({ checkin }: CheckInCardProps) {
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={[styles.moodBadge, { backgroundColor: moodColor + '18' }]}>
-          <Ionicons name={moodInfo?.icon as any || 'cloudy'} size={18} color={moodColor} />
+          <Text style={styles.moodEmoji}>{moodInfo?.emoji || '\u{1F636}'}</Text>
           <Text style={[styles.moodText, { color: moodColor }]}>{moodInfo?.label || checkin.mood}</Text>
         </View>
         <Text style={styles.dateText}>{dateStr}</Text>
@@ -73,6 +73,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 20,
+  },
+  moodEmoji: {
+    fontSize: 16,
   },
   moodText: {
     fontSize: 13,

@@ -11,8 +11,6 @@ import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
 import { SUBSCRIPTION_PLANS } from '@/lib/types';
 
-type RoomPref = 'mixed' | 'women' | 'men';
-
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 function formatHour(h: number): string {
   if (h === 0) return '12 AM';
@@ -83,16 +81,6 @@ export default function ProfileScreen() {
   const handleQuietEnd = (h: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     updateUser({ quietHoursEnd: h });
-  };
-
-  const handleRoomPref = (pref: RoomPref) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    updateUser({ roomPref: pref });
-  };
-
-  const handleLanguage = (lang: 'en' | 'ar') => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    updateUser({ lang });
   };
 
   const handleDeleteAccount = () => {
@@ -275,56 +263,6 @@ export default function ProfileScreen() {
               </View>
             </View>
           )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Preferences</Text>
-
-          <View style={styles.settingGroup}>
-            <Text style={styles.settingGroupTitle}>Room Preference</Text>
-            <View style={styles.chipRow}>
-              {(['mixed', 'women', 'men'] as RoomPref[]).map((pref) => (
-                <Pressable
-                  key={pref}
-                  onPress={() => handleRoomPref(pref)}
-                  style={[
-                    styles.chip,
-                    user.roomPref === pref && styles.chipActive,
-                  ]}
-                >
-                  <Text style={[
-                    styles.chipText,
-                    user.roomPref === pref && styles.chipTextActive,
-                  ]}>
-                    {pref.charAt(0).toUpperCase() + pref.slice(1)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-
-          <View style={styles.settingGroup}>
-            <Text style={styles.settingGroupTitle}>Language</Text>
-            <View style={styles.chipRow}>
-              {([['en', 'English'], ['ar', '\u0627\u0644\u0639\u0631\u0628\u064A\u0629']] as const).map(([key, label]) => (
-                <Pressable
-                  key={key}
-                  onPress={() => handleLanguage(key)}
-                  style={[
-                    styles.chip,
-                    user.lang === key && styles.chipActive,
-                  ]}
-                >
-                  <Text style={[
-                    styles.chipText,
-                    user.lang === key && styles.chipTextActive,
-                  ]}>
-                    {label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
         </View>
 
         <View style={styles.section}>
@@ -547,39 +485,6 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   hourChipTextActive: {
-    color: Colors.primary,
-    fontFamily: 'Inter_600SemiBold',
-  },
-  settingGroup: {
-    gap: 8,
-  },
-  settingGroupTitle: {
-    fontSize: 13,
-    fontFamily: 'Inter_500Medium',
-    color: Colors.textSecondary,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 24,
-    backgroundColor: Colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  chipActive: {
-    backgroundColor: Colors.primaryMuted,
-    borderColor: Colors.primary,
-  },
-  chipText: {
-    fontSize: 14,
-    fontFamily: 'Inter_500Medium',
-    color: Colors.textSecondary,
-  },
-  chipTextActive: {
     color: Colors.primary,
     fontFamily: 'Inter_600SemiBold',
   },

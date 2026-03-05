@@ -190,7 +190,7 @@ export default function HomeScreen() {
                 const moodColor = moodInfo?.color || Colors.primary;
                 return (
                   <View style={[styles.todayMoodBadge, { backgroundColor: moodColor + '18' }]}>
-                    <Ionicons name={moodInfo?.icon as any || 'cloudy'} size={18} color={moodColor} />
+                    <Text style={{ fontSize: 18 }}>{moodInfo?.emoji || '\u{1F636}'}</Text>
                     <Text style={[styles.todayMoodText, { color: moodColor }]}>{moodInfo?.label}</Text>
                   </View>
                 );

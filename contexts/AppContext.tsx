@@ -298,8 +298,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const newUser: User = {
       id: generateId(),
       username,
-      lang: 'en',
-      roomPref: 'mixed',
       optInNotifications: true,
       quietHoursStart: null,
       quietHoursEnd: null,
