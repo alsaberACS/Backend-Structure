@@ -1,0 +1,121 @@
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import Colors from '@/constants/colors';
+import type { CheckIn } from '@/lib/types';
+import { MOODS } from '@/lib/types';
+
+interface CheckInCardProps {
+  checkin: CheckIn;
+}
+
+export function CheckInCard({ checkin }: CheckInCardProps) {
+  const moodInfo = MOODS.find((m) => m.key === checkin.mood);
+  const moodColor = Colors.mood[checkin.mood];
+  const date = new Date(checkin.createdAt);
+  const dateStr = date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.header}>
+        <View style={[styles.moodBadge, { backgroundColor: moodColor + '18' }]}>
+          <Ionicons name={moodInfo?.icon as any || 'cloudy'} size={18} color={moodColor} />
+          <Text style={[styles.moodText, { color: moodColor }]}>{moodInfo?.label || checkin.mood}</Text>
+        </View>
+        <Text style={styles.dateText}>{dateStr}</Text>
+      </View>
+      {checkin.topic ? (
+        <View style={styles.topicRow}>
+          <Ionicons name="pricetag-outline" size={12} color={Colors.textTertiary} />
+          <Text style={styles.topicText}>{checkin.topic}</Text>
+        </View>
+      ) : null}
+      {checkin.reflection ? (
+        <Text style={styles.reflection} numberOfLines={3}>{checkin.reflection}</Text>
+      ) : null}
+      <View style={styles.footer}>
+        <View style={styles.intensityBar}>
+          {[1, 2, 3, 4, 5].map((i) => (
+            <View
+              key={i}
+              style={[
+                styles.intensityDot,
+                { backgroundColor: i <= checkin.intensity ? moodColor : Colors.borderLight },
+              ]}
+            />
+          ))}
+        </View>
+        <Text style={styles.timeText}>{timeStr}</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  moodBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  moodText: {
+    fontSize: 13,
+    fontFamily: 'Inter_600SemiBold',
+  },
+  dateText: {
+    fontSize: 12,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textTertiary,
+  },
+  topicRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  topicText: {
+    fontSize: 13,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.textSecondary,
+  },
+  reflection: {
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.text,
+    lineHeight: 20,
+  },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  intensityBar: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  intensityDot: {
+    width: 18,
+    height: 4,
+    borderRadius: 2,
+  },
+  timeText: {
+    fontSize: 11,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textTertiary,
+  },
+});

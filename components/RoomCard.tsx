@@ -1,0 +1,108 @@
+import React from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import Colors from '@/constants/colors';
+import type { Room } from '@/lib/types';
+import { ROOM_CATEGORIES } from '@/lib/types';
+
+const CATEGORY_COLORS: Record<string, string> = {
+  anxiety: Colors.category.anxiety,
+  work_stress: Colors.category.workStress,
+  marriage: Colors.category.marriage,
+  loneliness: Colors.category.loneliness,
+  family: Colors.category.family,
+  university: Colors.category.university,
+  bullying: Colors.category.bullying,
+  grief: Colors.category.grief,
+};
+
+interface RoomCardProps {
+  room: Room;
+  onPress: () => void;
+  hasConsent: boolean;
+}
+
+export function RoomCard({ room, onPress, hasConsent }: RoomCardProps) {
+  const catInfo = ROOM_CATEGORIES.find((c) => c.key === room.id);
+  const color = CATEGORY_COLORS[room.id] || Colors.primary;
+
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.card,
+        pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
+      ]}
+      testID={`room-${room.id}`}
+    >
+      <View style={[styles.iconContainer, { backgroundColor: color + '18' }]}>
+        <Ionicons name={catInfo?.icon as any || 'chatbubbles'} size={22} color={color} />
+      </View>
+      <View style={styles.content}>
+        <Text style={styles.title}>{room.category}</Text>
+        <View style={styles.meta}>
+          <View style={styles.metaItem}>
+            <Ionicons name="people-outline" size={13} color={Colors.textTertiary} />
+            <Text style={styles.metaText}>{room.memberCount}</Text>
+          </View>
+          <View style={[styles.activeDot, { backgroundColor: Colors.success }]} />
+          <Text style={[styles.metaText, { color: Colors.success }]}>{room.activeNow} active</Text>
+        </View>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={Colors.textTertiary} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  iconContainer: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: {
+    flex: 1,
+    gap: 4,
+  },
+  title: {
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+  },
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  metaText: {
+    fontSize: 12,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textTertiary,
+  },
+  activeDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+  },
+});

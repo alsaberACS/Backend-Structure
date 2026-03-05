@@ -1,0 +1,184 @@
+const sqlite3 = require("sqlite3").verbose();
+const path = require("path");
+
+const db = new sqlite3.Database(path.join(__dirname, "data.sqlite"));
+
+function initDb() {
+  db.serialize(() => {
+    db.run(`PRAGMA foreign_keys = ON;`);
+
+    // Users (anonymous by default)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        username TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        email TEXT,
+        created_at INTEGER NOT NULL,
+        is_therapist INTEGER NOT NULL DEFAULT 0,
+        therapist_alias TEXT,
+        therapist_verified INTEGER NOT NULL DEFAULT 0,
+        lang TEXT NOT NULL DEFAULT 'ar',
+        room_pref TEXT NOT NULL DEFAULT 'mixed',  -- mixed|women|men
+        opt_in_support_notifications INTEGER NOT NULL DEFAULT 1,
+        quiet_hours_start INTEGER DEFAULT NULL,   -- 0-23
+        quiet_hours_end INTEGER DEFAULT NULL,     -- 0-23
+        notification_count_today INTEGER NOT NULL DEFAULT 0,
+        notification_day_key TEXT DEFAULT NULL,   -- YYYY-MM-DD
+        status TEXT NOT NULL DEFAULT 'active'     -- active|warned|muted|suspended|banned|read_only
+      );
+    `);
+
+    // Categories/Rooms
+    db.run(`
+      CREATE TABLE IF NOT EXISTS rooms (
+        id TEXT PRIMARY KEY,
+        category TEXT NOT NULL,
+        room_type TEXT NOT NULL, -- group|support_thread|private
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER,      -- for support threads
+        created_by TEXT,
+        meta TEXT
+      );
+    `);
+
+    // Consent acceptance per room (per user)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS room_consents (
+        user_id TEXT NOT NULL,
+        room_id TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, room_id)
+      );
+    `);
+
+    // Messages
+    db.run(`
+      CREATE TABLE IF NOT EXISTS messages (
+        id TEXT PRIMARY KEY,
+        room_id TEXT NOT NULL,
+        sender_id TEXT NOT NULL,
+        body TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        flagged INTEGER NOT NULL DEFAULT 0,
+        hidden INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE,
+        FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
+      );
+    `);
+
+    // Blocks (user A blocks user B)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS blocks (
+        blocker_id TEXT NOT NULL,
+        blocked_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (blocker_id, blocked_id)
+      );
+    `);
+
+    // Reports
+    db.run(`
+      CREATE TABLE IF NOT EXISTS reports (
+        id TEXT PRIMARY KEY,
+        reporter_id TEXT NOT NULL,
+        target_user_id TEXT,
+        message_id TEXT,
+        room_id TEXT,
+        reason TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+    `);
+
+    // Enforcement log
+    db.run(`
+      CREATE TABLE IF NOT EXISTS enforcement (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        action TEXT NOT NULL, -- warn|mute_24h|suspend_7d|ban|read_only
+        reason TEXT,
+        created_at INTEGER NOT NULL,
+        until_at INTEGER
+      );
+    `);
+
+    // Therapist queue items (private support)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS therapist_queue (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        therapist_id TEXT NOT NULL,
+        category TEXT,
+        created_at INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'waiting' -- waiting|active|closed
+      );
+    `);
+
+    // Daily check-ins
+    db.run(`
+      CREATE TABLE IF NOT EXISTS checkins (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        mood TEXT NOT NULL,
+        topic TEXT,
+        intensity INTEGER,
+        reflection TEXT,
+        created_at INTEGER NOT NULL,
+        day_key TEXT NOT NULL
+      );
+    `);
+
+    // Support requests (created from check-in; used for matching)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS support_requests (
+        id TEXT PRIMARY KEY,
+        requester_id TEXT NOT NULL,
+        mood TEXT NOT NULL,
+        topic TEXT,
+        created_at INTEGER NOT NULL,
+        day_key TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open' -- open|closed
+      );
+    `);
+
+    // “Notifications” table for MVP (in real app use push provider)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS notifications (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        link_room_id TEXT,
+        created_at INTEGER NOT NULL,
+        read INTEGER NOT NULL DEFAULT 0
+      );
+    `);
+
+    // Seed some default group rooms if none exist
+    db.get(`SELECT COUNT(*) as c FROM rooms WHERE room_type='group'`, (err, row) => {
+      if (err) return;
+      if (row.c === 0) {
+        const now = Date.now();
+        const { v4: uuidv4 } = require("uuid");
+        const categories = [
+          "Anxiety",
+          "Work Stress",
+          "Marriage & Relationships",
+          "Loneliness",
+          "Family Issues",
+          "University Stress",
+          "Bullying",
+          "Grief"
+        ];
+        categories.forEach((cat) => {
+          db.run(
+            `INSERT INTO rooms (id, category, room_type, created_at, meta) VALUES (?, ?, 'group', ?, ?)`,
+            [uuidv4(), cat, now, JSON.stringify({ consent_required: true })]
+          );
+        });
+      }
+    });
+  });
+}
+
+module.exports = { db, initDb };

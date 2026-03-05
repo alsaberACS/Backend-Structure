@@ -1,0 +1,152 @@
+const { db } = require("./db");
+const { v4: uuidv4 } = require("uuid");
+
+function dayKey(ts = Date.now()) {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const da = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${da}`;
+}
+
+function withinQuietHours(userRow, now = new Date()) {
+  if (userRow.quiet_hours_start == null || userRow.quiet_hours_end == null) return false;
+  const h = now.getHours();
+  const start = userRow.quiet_hours_start;
+  const end = userRow.quiet_hours_end;
+
+  // quiet window can wrap midnight
+  if (start < end) return h >= start && h < end;
+  return h >= start || h < end;
+}
+
+function resetNotificationCounterIfNewDay(userRow, todayKey) {
+  if (userRow.notification_day_key !== todayKey) {
+    db.run(
+      `UPDATE users SET notification_count_today=0, notification_day_key=? WHERE id=?`,
+      [todayKey, userRow.id]
+    );
+    return 0;
+  }
+  return userRow.notification_count_today;
+}
+
+function createSupportThreadRoom({ category, requesterId, mood, topic, ttlHours }) {
+  const now = Date.now();
+  const expiresAt = now + ttlHours * 60 * 60 * 1000;
+  const roomId = uuidv4();
+  db.run(
+    `INSERT INTO rooms (id, category, room_type, created_at, expires_at, created_by, meta)
+     VALUES (?, ?, 'support_thread', ?, ?, ?, ?)`,
+    [
+      roomId,
+      category || topic || mood || "Support",
+      now,
+      expiresAt,
+      requesterId,
+      JSON.stringify({ requesterId, mood, topic })
+    ]
+  );
+  return roomId;
+}
+
+function addNotification(userId, title, body, linkRoomId = null) {
+  const id = uuidv4();
+  db.run(
+    `INSERT INTO notifications (id, user_id, title, body, link_room_id, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+    [id, userId, title, body, linkRoomId, Date.now()]
+  );
+}
+
+function incrementUserNotificationCount(userId) {
+  db.run(`UPDATE users SET notification_count_today = notification_count_today + 1 WHERE id=?`, [userId]);
+}
+
+/**
+ * Safe matching:
+ * - notify only opted-in users
+ * - same mood or same topic history
+ * - recent activity heuristic (created_at within last 14 days for checkins)
+ * - exclude blocks
+ * - cap N recipients and randomize
+ * - land them in a support thread (not full open room)
+ */
+function matchAndNotifySupporters({ requestId, requesterId, mood, topic }) {
+  const today = dayKey();
+  const maxPerDay = Number(process.env.MAX_NOTIFICATIONS_PER_DAY || 2);
+  const ttl = Number(process.env.SUPPORT_THREAD_TTL_HOURS || 48);
+
+  // Create support thread room first (safer landing)
+  const supportRoomId = createSupportThreadRoom({
+    category: topic || mood,
+    requesterId,
+    mood,
+    topic,
+    ttlHours: ttl
+  });
+
+  // Candidates: opted-in, active, not flagged, not blocked, matching mood/topic in last 14 days
+  const since = Date.now() - 14 * 24 * 60 * 60 * 1000;
+
+  db.all(
+    `
+    SELECT u.*
+    FROM users u
+    WHERE u.opt_in_support_notifications=1
+      AND u.status IN ('active','warned')
+      AND u.id != ?
+      AND NOT EXISTS (
+        SELECT 1 FROM blocks b
+        WHERE (b.blocker_id = u.id AND b.blocked_id = ?)
+           OR (b.blocker_id = ? AND b.blocked_id = u.id)
+      )
+      AND EXISTS (
+        SELECT 1 FROM checkins c
+        WHERE c.user_id = u.id
+          AND c.created_at >= ?
+          AND (
+            c.mood = ?
+            OR (? IS NOT NULL AND c.topic = ?)
+          )
+      )
+    `,
+    [requesterId, requesterId, requesterId, since, mood, topic, topic],
+    (err, rows) => {
+      if (err) return;
+
+      // Randomize and cap recipients (start small)
+      const shuffled = rows.sort(() => Math.random() - 0.5);
+      const recipients = shuffled.slice(0, 10); // cap 10
+
+      recipients.forEach((u) => {
+        // quiet hours + per-day cap
+        const now = new Date();
+        if (withinQuietHours(u, now)) return;
+
+        const currentCount = resetNotificationCounterIfNewDay(u, today);
+        if (currentCount >= maxPerDay) return;
+
+        addNotification(
+          u.id,
+          "Support opportunity",
+          `A community member is looking for support in "${topic || mood}". Tap to offer encouragement.`,
+          supportRoomId
+        );
+        incrementUserNotificationCount(u.id);
+      });
+
+      // Notify requester that support thread was created
+      addNotification(
+        requesterId,
+        "Support circle created",
+        "We found people who may relate to you. You can start here safely.",
+        supportRoomId
+      );
+
+      // Close request automatically in MVP (thread is the container)
+      db.run(`UPDATE support_requests SET status='closed' WHERE id=?`, [requestId]);
+    }
+  );
+}
+
+module.exports = { dayKey, matchAndNotifySupporters };
