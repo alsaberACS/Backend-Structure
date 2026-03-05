@@ -40,12 +40,6 @@ export default function ProfileScreen() {
     user?.quietHoursStart != null && user?.quietHoursEnd != null
   );
 
-  React.useEffect(() => {
-    if (!user) {
-      router.replace('/onboarding');
-    }
-  }, [user]);
-
   if (!user) return null;
 
   const memberSince = new Date(user.createdAt).toLocaleDateString(undefined, {
@@ -85,9 +79,11 @@ export default function ProfileScreen() {
 
   const handleDeleteAccount = () => {
     const doDelete = async () => {
-      await AsyncStorage.clear();
-      setUser(null);
       router.replace('/onboarding');
+      setTimeout(async () => {
+        await AsyncStorage.clear();
+        setUser(null);
+      }, 100);
     };
 
     if (Platform.OS === 'web') {
@@ -108,9 +104,11 @@ export default function ProfileScreen() {
 
   const handleLogout = () => {
     const doLogout = async () => {
-      await AsyncStorage.clear();
-      setUser(null);
       router.replace('/onboarding');
+      setTimeout(async () => {
+        await AsyncStorage.clear();
+        setUser(null);
+      }, 100);
     };
 
     if (Platform.OS === 'web') {

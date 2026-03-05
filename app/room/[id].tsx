@@ -104,6 +104,11 @@ export default function RoomScreen() {
     if (selectedMessage) {
       blockUser(selectedMessage.senderId);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (Platform.OS === 'web') {
+        alert(`${selectedMessage.senderName} has been blocked. Their messages will no longer be visible.`);
+      } else {
+        Alert.alert('User Blocked', `${selectedMessage.senderName} has been blocked. Their messages will no longer be visible.`);
+      }
     }
     setSelectedMessage(null);
   };
@@ -117,6 +122,11 @@ export default function RoomScreen() {
         reason
       );
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (Platform.OS === 'web') {
+        alert('Report submitted. Thank you for helping keep our community safe.');
+      } else {
+        Alert.alert('Report Submitted', 'Thank you for helping keep our community safe.');
+      }
     }
     setShowReportModal(false);
     setSelectedMessage(null);

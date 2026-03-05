@@ -17,12 +17,6 @@ export default function RoomsScreen() {
   const [consentRoom, setConsentRoom] = useState<string | null>(null);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
-  React.useEffect(() => {
-    if (!user) {
-      router.replace('/onboarding');
-    }
-  }, [user]);
-
   if (!user) return null;
 
   const handleRoomPress = (roomId: string) => {
