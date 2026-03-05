@@ -12,8 +12,8 @@ import { useApp } from '@/contexts/AppContext';
 import { MessageBubble } from '@/components/MessageBubble';
 import { CrisisBanner } from '@/components/CrisisBanner';
 import { scanMessage } from '@/lib/moderation';
-import { ROOM_CATEGORIES } from '@/lib/types';
-import type { Message } from '@/lib/types';
+import { ROOM_CATEGORIES, BADGES } from '@/lib/types';
+import type { Message, BadgeKey } from '@/lib/types';
 
 const REPORT_REASONS = [
   'Harassment or bullying',
@@ -26,7 +26,7 @@ const REPORT_REASONS = [
 export default function RoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { user, messages, addMessage, rooms, blockUser, blockedUsers, reportContent } = useApp();
+  const { user, messages, addMessage, rooms, blockUser, blockedUsers, reportContent, markMessageHelpful, reputation } = useApp();
   const [inputText, setInputText] = useState('');
   const [showCrisis, setShowCrisis] = useState(false);
   const [sending, setSending] = useState(false);
@@ -122,13 +122,22 @@ export default function RoomScreen() {
     setSelectedMessage(null);
   };
 
+  const getSenderBadge = useCallback((senderId: string): BadgeKey | null => {
+    const score = reputation[senderId] || 0;
+    const earned = BADGES.filter((b) => score >= b.threshold);
+    return earned.length > 0 ? earned[earned.length - 1].key : null;
+  }, [reputation]);
+
   const renderMessage = useCallback(({ item }: { item: Message }) => (
     <MessageBubble
       message={item}
       isOwn={item.senderId === user?.id}
       onLongPress={() => handleLongPress(item)}
+      onMarkHelpful={() => markMessageHelpful(item.id, id || '')}
+      senderBadge={getSenderBadge(item.senderId)}
+      alreadyMarkedHelpful={item.markedHelpfulBy?.includes(user?.id || '') || false}
     />
-  ), [user?.id]);
+  ), [user?.id, markMessageHelpful, id, getSenderBadge]);
 
   return (
     <KeyboardAvoidingView

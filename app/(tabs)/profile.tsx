@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
-import { SUBSCRIPTION_PLANS } from '@/lib/types';
+import { SUBSCRIPTION_PLANS, BADGES } from '@/lib/types';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 function formatHour(h: number): string {
@@ -33,7 +33,7 @@ const TIER_COLORS: Record<string, string> = {
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { user, updateUser, setUser, checkins } = useApp();
+  const { user, updateUser, setUser, checkins, reputation, earnedBadges } = useApp();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const [notificationsOn, setNotificationsOn] = useState(user?.optInNotifications ?? true);
   const [quietHoursEnabled, setQuietHoursEnabled] = useState(
@@ -150,6 +150,34 @@ export default function ProfileScreen() {
                 : 0}
             </Text>
             <Text style={styles.statLabel}>Days Active</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Reputation</Text>
+          <View style={styles.reputationCard}>
+            <View style={styles.reputationHeader}>
+              <Ionicons name="star" size={20} color={Colors.accent} />
+              <Text style={styles.reputationScore}>{reputation[user.id] || 0}</Text>
+              <Text style={styles.reputationLabel}>helpful tags received</Text>
+            </View>
+            {BADGES.map((badge) => {
+              const isEarned = earnedBadges.includes(badge.key);
+              return (
+                <View key={badge.key} style={[styles.badgeRow, !isEarned && styles.badgeRowLocked]}>
+                  <Text style={styles.badgeRowEmoji}>{badge.emoji}</Text>
+                  <View style={styles.badgeRowInfo}>
+                    <Text style={[styles.badgeRowName, !isEarned && styles.badgeRowNameLocked]}>{badge.label}</Text>
+                    <Text style={styles.badgeRowDesc}>{badge.description}</Text>
+                  </View>
+                  {isEarned ? (
+                    <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
+                  ) : (
+                    <Ionicons name="lock-closed-outline" size={16} color={Colors.textTertiary} />
+                  )}
+                </View>
+              );
+            })}
           </View>
         </View>
 
@@ -487,6 +515,64 @@ const styles = StyleSheet.create({
   hourChipTextActive: {
     color: Colors.primary,
     fontFamily: 'Inter_600SemiBold',
+  },
+  reputationCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  reputationHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
+  },
+  reputationScore: {
+    fontSize: 22,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.accent,
+  },
+  reputationLabel: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+  },
+  badgeRowLocked: {
+    opacity: 0.45,
+  },
+  badgeRowEmoji: {
+    fontSize: 22,
+    width: 32,
+    textAlign: 'center',
+  },
+  badgeRowInfo: {
+    flex: 1,
+    gap: 1,
+  },
+  badgeRowName: {
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+  },
+  badgeRowNameLocked: {
+    color: Colors.textSecondary,
+  },
+  badgeRowDesc: {
+    fontSize: 12,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textTertiary,
   },
   menuItem: {
     flexDirection: 'row',

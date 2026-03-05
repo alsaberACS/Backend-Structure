@@ -3,9 +3,9 @@ import * as Crypto from 'expo-crypto';
 import { getData, setData, KEYS } from '@/lib/storage';
 import type {
   User, CheckIn, Room, Message, AppNotification, MoodType,
-  SupportRequest, TherapistQueueItem, Report, SubscriptionTier,
+  SupportRequest, TherapistQueueItem, Report, SubscriptionTier, BadgeKey,
 } from '@/lib/types';
-import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS, PREMIUM_THREAD_TTL_HOURS, THERAPIST_MESSAGE_LIMITS } from '@/lib/types';
+import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS, PREMIUM_THREAD_TTL_HOURS, THERAPIST_MESSAGE_LIMITS, BADGES } from '@/lib/types';
 
 interface AppContextValue {
   user: User | null;
@@ -35,6 +35,9 @@ interface AppContextValue {
   therapistMessagesUsed: number;
   reports: Report[];
   reportContent: (targetUserId?: string, messageId?: string, roomId?: string, reason?: string) => Promise<void>;
+  reputation: Record<string, number>;
+  earnedBadges: BadgeKey[];
+  markMessageHelpful: (messageId: string, roomId: string) => void;
   isLoading: boolean;
 }
 
@@ -214,6 +217,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [supportRequests, setSupportRequests] = useState<SupportRequest[]>([]);
   const [therapistQueue, setTherapistQueue] = useState<TherapistQueueItem[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
+  const [reputation, setReputation] = useState<Record<string, number>>({});
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -222,7 +226,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   async function loadData() {
     try {
-      const [u, c, n, con, bl, sr, tq] = await Promise.all([
+      const [u, c, n, con, bl, sr, tq, rep] = await Promise.all([
         getData<User>(KEYS.USER),
         getData<CheckIn[]>(KEYS.CHECKINS),
         getData<AppNotification[]>(KEYS.NOTIFICATIONS),
@@ -230,6 +234,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         getData<string[]>(KEYS.BLOCKS),
         getData<SupportRequest[]>(KEYS.SUPPORT_REQUESTS),
         getData<TherapistQueueItem[]>(KEYS.THERAPIST_QUEUE),
+        getData<Record<string, number>>(KEYS.REPUTATION),
       ]);
 
       if (u) {
@@ -241,6 +246,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (bl) setBlockedUsers(bl);
       if (sr) setSupportRequests(sr);
       if (tq) setTherapistQueue(tq);
+      if (rep) setReputation(rep);
 
       const generatedRooms = generateRooms();
       setRooms(generatedRooms);
@@ -323,6 +329,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const updated = [checkin, ...checkins];
     setCheckins(updated);
     await setData(KEYS.CHECKINS, updated);
+
+    const engagementMessages = [
+      { title: 'Others feel this way too', body: `People in the ${topic || 'support'} room are sharing right now. Your words could help someone.`, delay: 3000 },
+      { title: 'Your support matters', body: 'Someone in the community could use encouragement today. Join a room and share a kind word.', delay: 15000 },
+    ];
+    const msg = engagementMessages[Math.floor(Math.random() * engagementMessages.length)];
+    const matchingRoom = ROOM_CATEGORIES.find((r) => r.key === topic);
+    setTimeout(() => {
+      const engNotif: AppNotification = {
+        id: generateId(),
+        userId: user?.id || '',
+        title: msg.title,
+        body: msg.body,
+        linkRoomId: matchingRoom?.key,
+        createdAt: Date.now(),
+        read: false,
+      };
+      setNotifications((prev) => {
+        const updated = [engNotif, ...prev];
+        setData(KEYS.NOTIFICATIONS, updated);
+        return updated;
+      });
+    }, msg.delay);
+
     return checkin;
   }, [user, checkins]);
 
@@ -577,6 +607,67 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return queueItem;
   }, [user, therapistQueue, notifications, giveConsent]);
 
+  const earnedBadges = useMemo((): BadgeKey[] => {
+    if (!user) return [];
+    const myScore = reputation[user.id] || 0;
+    return BADGES.filter((b) => myScore >= b.threshold).map((b) => b.key);
+  }, [user, reputation]);
+
+  const markMessageHelpful = useCallback(async (messageId: string, roomId: string) => {
+    if (!user) return;
+    const roomMsgs = messages[roomId] || [];
+    const msg = roomMsgs.find((m) => m.id === messageId);
+    if (!msg || msg.senderId === user.id || msg.senderId === 'system' || msg.senderId === 'therapist_default') return;
+    if (msg.markedHelpfulBy?.includes(user.id)) return;
+
+    const updatedMsg: Message = {
+      ...msg,
+      helpfulCount: (msg.helpfulCount || 0) + 1,
+      markedHelpfulBy: [...(msg.markedHelpfulBy || []), user.id],
+    };
+
+    setMessages((prev) => ({
+      ...prev,
+      [roomId]: prev[roomId].map((m) => (m.id === messageId ? updatedMsg : m)),
+    }));
+
+    const newReputation = { ...reputation };
+    newReputation[msg.senderId] = (newReputation[msg.senderId] || 0) + 1;
+    setReputation(newReputation);
+    await setData(KEYS.REPUTATION, newReputation);
+
+    const newScore = newReputation[msg.senderId];
+    const newBadge = BADGES.find((b) => b.threshold === newScore);
+    const newNotifs: AppNotification[] = [];
+
+    if (newBadge) {
+      newNotifs.push({
+        id: generateId(),
+        userId: msg.senderId,
+        title: `Badge earned: ${newBadge.emoji} ${newBadge.label}`,
+        body: newBadge.description,
+        createdAt: Date.now(),
+        read: false,
+      });
+    }
+
+    newNotifs.push({
+      id: generateId(),
+      userId: msg.senderId,
+      title: `${user.username} found your message helpful`,
+      body: 'Your support is making a difference. Keep being there for others.',
+      linkRoomId: roomId,
+      createdAt: Date.now(),
+      read: false,
+    });
+
+    setNotifications((prev) => {
+      const updated = [...newNotifs, ...prev];
+      setData(KEYS.NOTIFICATIONS, updated);
+      return updated;
+    });
+  }, [user, messages, reputation]);
+
   const reportContent = useCallback(async (
     targetUserId?: string, messageId?: string, roomId?: string, reason?: string
   ) => {
@@ -633,6 +724,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     therapistMessagesUsed,
     reports,
     reportContent,
+    reputation,
+    earnedBadges,
+    markMessageHelpful,
     isLoading,
   }), [
     user, setUser, createUser, updateUser, updateSubscription, checkins, addCheckin, todayCheckin,
@@ -640,7 +734,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     markNotificationRead, markAllRead, consents, giveConsent,
     blockedUsers, blockUser, supportRequests, requestSupport,
     therapistQueue, requestTherapist, canMessageTherapist, therapistMessagesUsed,
-    reports, reportContent, isLoading,
+    reports, reportContent, reputation, earnedBadges, markMessageHelpful, isLoading,
   ]);
 
   return (

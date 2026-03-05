@@ -44,7 +44,26 @@ export interface Message {
   flagged: boolean;
   hidden: boolean;
   isSystem?: boolean;
+  helpfulCount?: number;
+  markedHelpfulBy?: string[];
 }
+
+export type BadgeKey = 'listener' | 'supporter' | 'guardian' | 'healer';
+
+export interface Badge {
+  key: BadgeKey;
+  label: string;
+  emoji: string;
+  description: string;
+  threshold: number;
+}
+
+export const BADGES: Badge[] = [
+  { key: 'listener', label: 'Listener', emoji: '\u{1F442}', description: 'Received 3 helpful tags', threshold: 3 },
+  { key: 'supporter', label: 'Supporter', emoji: '\u{1F49A}', description: 'Received 10 helpful tags', threshold: 10 },
+  { key: 'guardian', label: 'Guardian', emoji: '\u{1F6E1}\uFE0F', description: 'Received 25 helpful tags', threshold: 25 },
+  { key: 'healer', label: 'Healer', emoji: '\u2728', description: 'Received 50 helpful tags', threshold: 50 },
+];
 
 export interface AppNotification {
   id: string;
