@@ -30,12 +30,14 @@ const Colors = {
   error: '#E05757',
 
   mood: {
-    great: '#4CAF7D',
-    good: '#7BC67E',
-    okay: '#F5C842',
-    low: '#F5A623',
-    struggling: '#E05757',
-  },
+    calm: '#4CAF7D',
+    hopeful: '#7BC67E',
+    anxious: '#F5C842',
+    overwhelmed: '#F5A623',
+    lonely: '#9BB8D3',
+    sad: '#8B8FC7',
+    angry: '#E05757',
+  } as Record<string, string>,
 
   category: {
     anxiety: '#7BAFD4',

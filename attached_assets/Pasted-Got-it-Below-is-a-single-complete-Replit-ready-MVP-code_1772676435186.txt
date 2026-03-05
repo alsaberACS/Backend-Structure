@@ -1,0 +1,1467 @@
+Got it. Below is a single, complete “Replit-ready” MVP codebase (backend + simple web client) that includes everything we agreed on:
+	•	Anonymous accounts (username + password, optional email)
+	•	Category rooms with consent gate per room
+	•	Private therapist chat + queue
+	•	Daily check-ins (mood/topic/intensity + optional reflection)
+	•	Support matching notifications → creates Support Threads (24–48h)
+	•	Moderation layers: AI-style keyword flags, report/block, rate limits, enforcement ladder
+	•	Therapist identity model: pseudonymous therapist profile + internal “verified” flag
+	•	Pricing tiers placeholders ($9/$20) + entitlement flags (no real payment wiring in MVP)
+	•	Crisis protocol banner + escalation actions
+	•	Data minimization + deletion endpoints
+
+This is a real working scaffold you can paste into Replit as-is.
+
+⸻
+
+0) Create a new Replit (Node.js) and add these files
+
+Project structure
+
+.
+├─ package.json
+├─ .env.example
+├─ server.js
+├─ db.js
+├─ auth.js
+├─ moderation.js
+├─ matching.js
+├─ rateLimit.js
+├─ scheduler.js
+└─ public
+   ├─ index.html
+   ├─ app.js
+   └─ style.css
+
+
+⸻
+
+1) package.json
+
+{
+  "name": "sukoon-mvp",
+  "version": "1.0.0",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "sqlite3": "^5.1.7",
+    "uuid": "^9.0.1"
+  }
+}
+
+
+⸻
+
+2) .env.example
+
+PORT=3000
+JWT_SECRET=change_me_long_random
+THERAPIST_USER_ID= # optional: set after you create your therapist account
+APP_NAME=Sukoon
+SUPPORT_THREAD_TTL_HOURS=48
+MAX_NOTIFICATIONS_PER_DAY=2
+DEFAULT_CHECKIN_HOUR=21
+DEFAULT_CHECKIN_MINUTE=0
+
+
+⸻
+
+3) db.js (SQLite database + tables)
+
+const sqlite3 = require("sqlite3").verbose();
+const path = require("path");
+
+const db = new sqlite3.Database(path.join(__dirname, "data.sqlite"));
+
+function initDb() {
+  db.serialize(() => {
+    db.run(`PRAGMA foreign_keys = ON;`);
+
+    // Users (anonymous by default)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        username TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        email TEXT,
+        created_at INTEGER NOT NULL,
+        is_therapist INTEGER NOT NULL DEFAULT 0,
+        therapist_alias TEXT,
+        therapist_verified INTEGER NOT NULL DEFAULT 0,
+        lang TEXT NOT NULL DEFAULT 'ar',
+        room_pref TEXT NOT NULL DEFAULT 'mixed',  -- mixed|women|men
+        opt_in_support_notifications INTEGER NOT NULL DEFAULT 1,
+        quiet_hours_start INTEGER DEFAULT NULL,   -- 0-23
+        quiet_hours_end INTEGER DEFAULT NULL,     -- 0-23
+        notification_count_today INTEGER NOT NULL DEFAULT 0,
+        notification_day_key TEXT DEFAULT NULL,   -- YYYY-MM-DD
+        status TEXT NOT NULL DEFAULT 'active'     -- active|warned|muted|suspended|banned|read_only
+      );
+    `);
+
+    // Categories/Rooms
+    db.run(`
+      CREATE TABLE IF NOT EXISTS rooms (
+        id TEXT PRIMARY KEY,
+        category TEXT NOT NULL,
+        room_type TEXT NOT NULL, -- group|support_thread|private
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER,      -- for support threads
+        created_by TEXT,
+        meta TEXT
+      );
+    `);
+
+    // Consent acceptance per room (per user)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS room_consents (
+        user_id TEXT NOT NULL,
+        room_id TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, room_id)
+      );
+    `);
+
+    // Messages
+    db.run(`
+      CREATE TABLE IF NOT EXISTS messages (
+        id TEXT PRIMARY KEY,
+        room_id TEXT NOT NULL,
+        sender_id TEXT NOT NULL,
+        body TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        flagged INTEGER NOT NULL DEFAULT 0,
+        hidden INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE,
+        FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
+      );
+    `);
+
+    // Blocks (user A blocks user B)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS blocks (
+        blocker_id TEXT NOT NULL,
+        blocked_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (blocker_id, blocked_id)
+      );
+    `);
+
+    // Reports
+    db.run(`
+      CREATE TABLE IF NOT EXISTS reports (
+        id TEXT PRIMARY KEY,
+        reporter_id TEXT NOT NULL,
+        target_user_id TEXT,
+        message_id TEXT,
+        room_id TEXT,
+        reason TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+    `);
+
+    // Enforcement log
+    db.run(`
+      CREATE TABLE IF NOT EXISTS enforcement (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        action TEXT NOT NULL, -- warn|mute_24h|suspend_7d|ban|read_only
+        reason TEXT,
+        created_at INTEGER NOT NULL,
+        until_at INTEGER
+      );
+    `);
+
+    // Therapist queue items (private support)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS therapist_queue (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        therapist_id TEXT NOT NULL,
+        category TEXT,
+        created_at INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'waiting' -- waiting|active|closed
+      );
+    `);
+
+    // Daily check-ins
+    db.run(`
+      CREATE TABLE IF NOT EXISTS checkins (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        mood TEXT NOT NULL,
+        topic TEXT,
+        intensity INTEGER,
+        reflection TEXT,
+        created_at INTEGER NOT NULL,
+        day_key TEXT NOT NULL
+      );
+    `);
+
+    // Support requests (created from check-in; used for matching)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS support_requests (
+        id TEXT PRIMARY KEY,
+        requester_id TEXT NOT NULL,
+        mood TEXT NOT NULL,
+        topic TEXT,
+        created_at INTEGER NOT NULL,
+        day_key TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open' -- open|closed
+      );
+    `);
+
+    // “Notifications” table for MVP (in real app use push provider)
+    db.run(`
+      CREATE TABLE IF NOT EXISTS notifications (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        link_room_id TEXT,
+        created_at INTEGER NOT NULL,
+        read INTEGER NOT NULL DEFAULT 0
+      );
+    `);
+
+    // Seed some default group rooms if none exist
+    db.get(`SELECT COUNT(*) as c FROM rooms WHERE room_type='group'`, (err, row) => {
+      if (err) return;
+      if (row.c === 0) {
+        const now = Date.now();
+        const { v4: uuidv4 } = require("uuid");
+        const categories = [
+          "Anxiety",
+          "Work Stress",
+          "Marriage & Relationships",
+          "Loneliness",
+          "Family Issues",
+          "University Stress",
+          "Bullying",
+          "Grief"
+        ];
+        categories.forEach((cat) => {
+          db.run(
+            `INSERT INTO rooms (id, category, room_type, created_at, meta) VALUES (?, ?, 'group', ?, ?)`,
+            [uuidv4(), cat, now, JSON.stringify({ consent_required: true })]
+          );
+        });
+      }
+    });
+  });
+}
+
+module.exports = { db, initDb };
+
+
+⸻
+
+4) auth.js (JWT auth + helpers)
+
+const jwt = require("jsonwebtoken");
+
+function signToken(user) {
+  return jwt.sign(
+    { sub: user.id, username: user.username, is_therapist: !!user.is_therapist },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+}
+
+function authMiddleware(req, res, next) {
+  const h = req.headers.authorization || "";
+  const token = h.startsWith("Bearer ") ? h.slice(7) : null;
+  if (!token) return res.status(401).json({ error: "missing_token" });
+
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = { id: payload.sub, username: payload.username, is_therapist: !!payload.is_therapist };
+    next();
+  } catch {
+    return res.status(401).json({ error: "invalid_token" });
+  }
+}
+
+module.exports = { signToken, authMiddleware };
+
+
+⸻
+
+5) moderation.js (flags + crisis protocol keywords)
+
+// Simple MVP keyword-based moderation.
+// Later: replace with real ML moderation + human review tooling.
+
+const HARASSMENT = [
+  "idiot", "stupid", "kill yourself", "trash", "لعنة", "قذر", "غبي", "انتحر"
+];
+
+const DOXXING = [
+  "phone", "address", "where do you live", "رقمك", "عنوانك", "وين ساكن", "سنابك", "واتساب"
+];
+
+const DANGEROUS_ADVICE = [
+  "stop your meds", "don’t take medication", "drink bleach", "take pills", "خلك تترك الدواء", "لا تاخذ علاج"
+];
+
+const SELF_HARM = [
+  "suicide", "want to die", "end it", "self harm", "kill myself", "انتحار", "ابي اموت", "ابغى اموت", "اذي نفسي", "أذى نفسي"
+];
+
+function scanMessage(body) {
+  const t = (body || "").toLowerCase();
+
+  const hits = {
+    harassment: HARASSMENT.some(k => t.includes(k)),
+    doxxing: DOXXING.some(k => t.includes(k)),
+    dangerous_advice: DANGEROUS_ADVICE.some(k => t.includes(k)),
+    self_harm: SELF_HARM.some(k => t.includes(k))
+  };
+
+  const flagged = Object.values(hits).some(Boolean);
+
+  // Policy:
+  // - self_harm → show crisis banner + optionally hide until reviewed
+  // - doxxing/dangerous advice → soft block (in UI) or hide in backend
+  // - harassment → flag + rate limit escalation
+  return { flagged, hits };
+}
+
+function crisisBanner() {
+  return {
+    title: "Important Safety Notice",
+    body:
+      "This platform is not an emergency service. If you are in immediate danger or considering self-harm, please contact local emergency services right now or a trusted person. You can also start a private session for urgent support."
+  };
+}
+
+module.exports = { scanMessage, crisisBanner };
+
+
+⸻
+
+6) rateLimit.js (simple per-user rate limiting)
+
+// Very simple in-memory limiter for MVP.
+// For production: use Redis-based limiter and IP/device signals too.
+
+const buckets = new Map();
+
+function key(userId, route) {
+  return `${userId}:${route}`;
+}
+
+// allow N actions per windowMs
+function rateLimit({ windowMs, max }) {
+  return (req, res, next) => {
+    const userId = (req.user && req.user.id) || req.ip;
+    const k = key(userId, req.path);
+    const now = Date.now();
+
+    if (!buckets.has(k)) buckets.set(k, []);
+    const arr = buckets.get(k);
+
+    // prune old
+    while (arr.length && arr[0] < now - windowMs) arr.shift();
+
+    if (arr.length >= max) return res.status(429).json({ error: "rate_limited" });
+
+    arr.push(now);
+    next();
+  };
+}
+
+module.exports = { rateLimit };
+
+
+⸻
+
+7) matching.js (daily check-in → support request → notifications → support thread)
+
+const { db } = require("./db");
+const { v4: uuidv4 } = require("uuid");
+
+function dayKey(ts = Date.now()) {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const da = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${da}`;
+}
+
+function withinQuietHours(userRow, now = new Date()) {
+  if (userRow.quiet_hours_start == null || userRow.quiet_hours_end == null) return false;
+  const h = now.getHours();
+  const start = userRow.quiet_hours_start;
+  const end = userRow.quiet_hours_end;
+
+  // quiet window can wrap midnight
+  if (start < end) return h >= start && h < end;
+  return h >= start || h < end;
+}
+
+function resetNotificationCounterIfNewDay(userRow, todayKey) {
+  if (userRow.notification_day_key !== todayKey) {
+    db.run(
+      `UPDATE users SET notification_count_today=0, notification_day_key=? WHERE id=?`,
+      [todayKey, userRow.id]
+    );
+    return 0;
+  }
+  return userRow.notification_count_today;
+}
+
+function createSupportThreadRoom({ category, requesterId, mood, topic, ttlHours }) {
+  const now = Date.now();
+  const expiresAt = now + ttlHours * 60 * 60 * 1000;
+  const roomId = uuidv4();
+  db.run(
+    `INSERT INTO rooms (id, category, room_type, created_at, expires_at, created_by, meta)
+     VALUES (?, ?, 'support_thread', ?, ?, ?, ?)`,
+    [
+      roomId,
+      category || topic || mood || "Support",
+      now,
+      expiresAt,
+      requesterId,
+      JSON.stringify({ requesterId, mood, topic })
+    ]
+  );
+  return roomId;
+}
+
+function addNotification(userId, title, body, linkRoomId = null) {
+  const id = uuidv4();
+  db.run(
+    `INSERT INTO notifications (id, user_id, title, body, link_room_id, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+    [id, userId, title, body, linkRoomId, Date.now()]
+  );
+}
+
+function incrementUserNotificationCount(userId) {
+  db.run(`UPDATE users SET notification_count_today = notification_count_today + 1 WHERE id=?`, [userId]);
+}
+
+/**
+ * Safe matching:
+ * - notify only opted-in users
+ * - same mood or same topic history
+ * - recent activity heuristic (created_at within last 14 days for checkins)
+ * - exclude blocks
+ * - cap N recipients and randomize
+ * - land them in a support thread (not full open room)
+ */
+function matchAndNotifySupporters({ requestId, requesterId, mood, topic }) {
+  const today = dayKey();
+  const maxPerDay = Number(process.env.MAX_NOTIFICATIONS_PER_DAY || 2);
+  const ttl = Number(process.env.SUPPORT_THREAD_TTL_HOURS || 48);
+
+  // Create support thread room first (safer landing)
+  const supportRoomId = createSupportThreadRoom({
+    category: topic || mood,
+    requesterId,
+    mood,
+    topic,
+    ttlHours: ttl
+  });
+
+  // Candidates: opted-in, active, not flagged, not blocked, matching mood/topic in last 14 days
+  const since = Date.now() - 14 * 24 * 60 * 60 * 1000;
+
+  db.all(
+    `
+    SELECT u.*
+    FROM users u
+    WHERE u.opt_in_support_notifications=1
+      AND u.status IN ('active','warned')
+      AND u.id != ?
+      AND NOT EXISTS (
+        SELECT 1 FROM blocks b
+        WHERE (b.blocker_id = u.id AND b.blocked_id = ?)
+           OR (b.blocker_id = ? AND b.blocked_id = u.id)
+      )
+      AND EXISTS (
+        SELECT 1 FROM checkins c
+        WHERE c.user_id = u.id
+          AND c.created_at >= ?
+          AND (
+            c.mood = ?
+            OR (? IS NOT NULL AND c.topic = ?)
+          )
+      )
+    `,
+    [requesterId, requesterId, requesterId, since, mood, topic, topic],
+    (err, rows) => {
+      if (err) return;
+
+      // Randomize and cap recipients (start small)
+      const shuffled = rows.sort(() => Math.random() - 0.5);
+      const recipients = shuffled.slice(0, 10); // cap 10
+
+      recipients.forEach((u) => {
+        // quiet hours + per-day cap
+        const now = new Date();
+        if (withinQuietHours(u, now)) return;
+
+        const currentCount = resetNotificationCounterIfNewDay(u, today);
+        if (currentCount >= maxPerDay) return;
+
+        addNotification(
+          u.id,
+          "Support opportunity",
+          `A community member is looking for support in "${topic || mood}". Tap to offer encouragement.`,
+          supportRoomId
+        );
+        incrementUserNotificationCount(u.id);
+      });
+
+      // Notify requester that support thread was created
+      addNotification(
+        requesterId,
+        "Support circle created",
+        "We found people who may relate to you. You can start here safely.",
+        supportRoomId
+      );
+
+      // Close request automatically in MVP (thread is the container)
+      db.run(`UPDATE support_requests SET status='closed' WHERE id=?`, [requestId]);
+    }
+  );
+}
+
+module.exports = { dayKey, matchAndNotifySupporters };
+
+
+⸻
+
+8) scheduler.js (daily check-in reminders + cleanup expired rooms)
+
+const { db } = require("./db");
+const { v4: uuidv4 } = require("uuid");
+
+function addNotification(userId, title, body, linkRoomId = null) {
+  db.run(
+    `INSERT INTO notifications (id, user_id, title, body, link_room_id, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+    [uuidv4(), userId, title, body, linkRoomId, Date.now()]
+  );
+}
+
+function dayKey(ts = Date.now()) {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const da = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${da}`;
+}
+
+function shouldSendAtNow(now) {
+  const hour = Number(process.env.DEFAULT_CHECKIN_HOUR || 21);
+  const minute = Number(process.env.DEFAULT_CHECKIN_MINUTE || 0);
+  return now.getHours() === hour && now.getMinutes() === minute;
+}
+
+// Runs every minute
+function startScheduler() {
+  setInterval(() => {
+    const now = new Date();
+
+    // 1) Daily check-in reminder
+    if (shouldSendAtNow(now)) {
+      const today = dayKey();
+      db.all(
+        `
+        SELECT u.id
+        FROM users u
+        WHERE u.status IN ('active','warned')
+          AND NOT EXISTS (
+            SELECT 1 FROM checkins c
+            WHERE c.user_id = u.id AND c.day_key = ?
+          )
+        `,
+        [today],
+        (err, rows) => {
+          if (err) return;
+          rows.forEach((r) => {
+            addNotification(
+              r.id,
+              "Daily check-in",
+              "How are you feeling today? (10 seconds)",
+              null
+            );
+          });
+        }
+      );
+    }
+
+    // 2) Cleanup expired support threads
+    const ts = Date.now();
+    db.run(
+      `DELETE FROM rooms WHERE room_type='support_thread' AND expires_at IS NOT NULL AND expires_at < ?`,
+      [ts]
+    );
+  }, 60 * 1000);
+}
+
+module.exports = { startScheduler };
+
+
+⸻
+
+9) server.js (Express API + all features)
+
+require("dotenv").config();
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const bcrypt = require("bcryptjs");
+const { v4: uuidv4 } = require("uuid");
+
+const { db, initDb } = require("./db");
+const { signToken, authMiddleware } = require("./auth");
+const { scanMessage, crisisBanner } = require("./moderation");
+const { rateLimit } = require("./rateLimit");
+const { dayKey, matchAndNotifySupporters } = require("./matching");
+const { startScheduler } = require("./scheduler");
+
+initDb();
+startScheduler();
+
+const app = express();
+app.use(helmet());
+app.use(cors());
+app.use(express.json({ limit: "50kb" }));
+app.use(express.static("public"));
+
+function getUserByUsername(username) {
+  return new Promise((resolve, reject) => {
+    db.get(`SELECT * FROM users WHERE username=?`, [username], (err, row) => {
+      if (err) reject(err);
+      else resolve(row);
+    });
+  });
+}
+function getUserById(id) {
+  return new Promise((resolve, reject) => {
+    db.get(`SELECT * FROM users WHERE id=?`, [id], (err, row) => {
+      if (err) reject(err);
+      else resolve(row);
+    });
+  });
+}
+
+function requireNotBanned(req, res, next) {
+  db.get(`SELECT status FROM users WHERE id=?`, [req.user.id], (err, row) => {
+    if (err || !row) return res.status(401).json({ error: "user_not_found" });
+    if (row.status === "banned") return res.status(403).json({ error: "banned" });
+    next();
+  });
+}
+
+function requireNotReadOnly(req, res, next) {
+  db.get(`SELECT status FROM users WHERE id=?`, [req.user.id], (err, row) => {
+    if (err || !row) return res.status(401).json({ error: "user_not_found" });
+    if (row.status === "read_only") return res.status(403).json({ error: "read_only" });
+    if (row.status === "muted") return res.status(403).json({ error: "muted" });
+    if (row.status === "suspended") return res.status(403).json({ error: "suspended" });
+    next();
+  });
+}
+
+// -------- AUTH --------
+
+// Register anonymous account
+app.post("/api/auth/register", async (req, res) => {
+  const { username, password, email, lang = "ar", room_pref = "mixed" } = req.body || {};
+  if (!username || !password) return res.status(400).json({ error: "username_password_required" });
+  if (String(username).length < 3) return res.status(400).json({ error: "username_too_short" });
+  if (String(password).length < 6) return res.status(400).json({ error: "password_too_short" });
+
+  try {
+    const existing = await getUserByUsername(username);
+    if (existing) return res.status(409).json({ error: "username_taken" });
+
+    const id = uuidv4();
+    const password_hash = await bcrypt.hash(password, 10);
+
+    db.run(
+      `INSERT INTO users (id, username, password_hash, email, created_at, lang, room_pref) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [id, username, password_hash, email || null, Date.now(), lang, room_pref],
+      async (err) => {
+        if (err) return res.status(500).json({ error: "db_error" });
+        const user = await getUserById(id);
+        const token = signToken(user);
+        res.json({ token, user: { id: user.id, username: user.username, is_therapist: !!user.is_therapist } });
+      }
+    );
+  } catch {
+    res.status(500).json({ error: "server_error" });
+  }
+});
+
+// Login
+app.post("/api/auth/login", async (req, res) => {
+  const { username, password } = req.body || {};
+  if (!username || !password) return res.status(400).json({ error: "missing_fields" });
+
+  const user = await getUserByUsername(username);
+  if (!user) return res.status(401).json({ error: "invalid_credentials" });
+
+  const ok = await bcrypt.compare(password, user.password_hash);
+  if (!ok) return res.status(401).json({ error: "invalid_credentials" });
+
+  const token = signToken(user);
+  res.json({ token, user: { id: user.id, username: user.username, is_therapist: !!user.is_therapist } });
+});
+
+// -------- ROOMS / CONSENT --------
+
+// List rooms
+app.get("/api/rooms", authMiddleware, requireNotBanned, async (req, res) => {
+  db.all(
+    `SELECT id, category, room_type, created_at, expires_at, meta FROM rooms WHERE room_type IN ('group','support_thread') ORDER BY room_type, category`,
+    (err, rows) => {
+      if (err) return res.status(500).json({ error: "db_error" });
+      res.json(rows.map(r => ({ ...r, meta: safeJson(r.meta) })));
+    }
+  );
+});
+
+function safeJson(s) {
+  try { return s ? JSON.parse(s) : null; } catch { return null; }
+}
+
+// Accept consent for a room (must be done per category room)
+app.post("/api/rooms/:roomId/consent", authMiddleware, requireNotBanned, (req, res) => {
+  const roomId = req.params.roomId;
+  const userId = req.user.id;
+  db.run(
+    `INSERT OR REPLACE INTO room_consents (user_id, room_id, accepted_at) VALUES (?, ?, ?)`,
+    [userId, roomId, Date.now()],
+    (err) => {
+      if (err) return res.status(500).json({ error: "db_error" });
+      res.json({ ok: true });
+    }
+  );
+});
+
+// Check consent
+app.get("/api/rooms/:roomId/consent", authMiddleware, requireNotBanned, (req, res) => {
+  const roomId = req.params.roomId;
+  const userId = req.user.id;
+  db.get(
+    `SELECT accepted_at FROM room_consents WHERE user_id=? AND room_id=?`,
+    [userId, roomId],
+    (err, row) => {
+      if (err) return res.status(500).json({ error: "db_error" });
+      res.json({ accepted: !!row });
+    }
+  );
+});
+
+// -------- MESSAGES --------
+
+// Fetch messages in a room
+app.get("/api/rooms/:roomId/messages", authMiddleware, requireNotBanned, (req, res) => {
+  const roomId = req.params.roomId;
+  const userId = req.user.id;
+
+  // must have consent for group rooms (support threads are OK but still allowed)
+  db.get(`SELECT room_type FROM rooms WHERE id=?`, [roomId], (err, room) => {
+    if (err || !room) return res.status(404).json({ error: "room_not_found" });
+
+    if (room.room_type === "group") {
+      db.get(
+        `SELECT 1 FROM room_consents WHERE user_id=? AND room_id=?`,
+        [userId, roomId],
+        (e2, consent) => {
+          if (e2) return res.status(500).json({ error: "db_error" });
+          if (!consent) return res.status(403).json({ error: "consent_required" });
+          return loadMessages();
+        }
+      );
+    } else {
+      return loadMessages();
+    }
+
+    function loadMessages() {
+      db.all(
+        `
+        SELECT m.id, m.room_id, m.sender_id, m.body, m.created_at, m.flagged, m.hidden,
+               u.username, u.is_therapist, u.therapist_alias
+        FROM messages m
+        JOIN users u ON u.id = m.sender_id
+        WHERE m.room_id=?
+          AND m.hidden=0
+          AND NOT EXISTS (
+            SELECT 1 FROM blocks b WHERE b.blocker_id=? AND b.blocked_id=m.sender_id
+          )
+        ORDER BY m.created_at ASC
+        LIMIT 200
+        `,
+        [roomId, userId],
+        (err2, rows) => {
+          if (err2) return res.status(500).json({ error: "db_error" });
+          const mapped = rows.map(r => ({
+            id: r.id,
+            room_id: r.room_id,
+            sender_id: r.sender_id,
+            sender_name: r.is_therapist ? (r.therapist_alias || "Therapist") : r.username,
+            body: r.body,
+            created_at: r.created_at,
+            flagged: !!r.flagged
+          }));
+          res.json({ messages: mapped });
+        }
+      );
+    }
+  });
+});
+
+// Post a message
+app.post(
+  "/api/rooms/:roomId/messages",
+  authMiddleware,
+  requireNotBanned,
+  requireNotReadOnly,
+  rateLimit({ windowMs: 10_000, max: 5 }), // 5 messages per 10s per user per route
+  (req, res) => {
+    const roomId = req.params.roomId;
+    const userId = req.user.id;
+    const body = String((req.body && req.body.body) || "").trim();
+    if (!body) return res.status(400).json({ error: "empty_message" });
+    if (body.length > 500) return res.status(400).json({ error: "message_too_long" });
+
+    db.get(`SELECT room_type FROM rooms WHERE id=?`, [roomId], (err, room) => {
+      if (err || !room) return res.status(404).json({ error: "room_not_found" });
+
+      // consent required for group rooms
+      if (room.room_type === "group") {
+        db.get(
+          `SELECT 1 FROM room_consents WHERE user_id=? AND room_id=?`,
+          [userId, roomId],
+          (e2, consent) => {
+            if (e2) return res.status(500).json({ error: "db_error" });
+            if (!consent) return res.status(403).json({ error: "consent_required" });
+            return saveMessage();
+          }
+        );
+      } else {
+        return saveMessage();
+      }
+
+      function saveMessage() {
+        const scan = scanMessage(body);
+
+        // Hide severe categories in MVP
+        const hidden = scan.hits.doxxing || scan.hits.dangerous_advice ? 1 : 0;
+        const flagged = scan.flagged ? 1 : 0;
+
+        const msgId = uuidv4();
+        db.run(
+          `INSERT INTO messages (id, room_id, sender_id, body, created_at, flagged, hidden)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [msgId, roomId, userId, body, Date.now(), flagged, hidden],
+          (err3) => {
+            if (err3) return res.status(500).json({ error: "db_error" });
+
+            // Crisis banner for self-harm flags (do not hide by default; but show safety resources)
+            const crisis = scan.hits.self_harm ? crisisBanner() : null;
+
+            res.json({
+              ok: true,
+              message_id: msgId,
+              flagged: !!flagged,
+              hidden: !!hidden,
+              crisis
+            });
+          }
+        );
+      }
+    });
+  }
+);
+
+// -------- REPORT / BLOCK --------
+
+app.post("/api/block/:targetUserId", authMiddleware, requireNotBanned, (req, res) => {
+  const blocker = req.user.id;
+  const blocked = req.params.targetUserId;
+  if (blocked === blocker) return res.status(400).json({ error: "cannot_block_self" });
+
+  db.run(
+    `INSERT OR REPLACE INTO blocks (blocker_id, blocked_id, created_at) VALUES (?, ?, ?)`,
+    [blocker, blocked, Date.now()],
+    (err) => {
+      if (err) return res.status(500).json({ error: "db_error" });
+      res.json({ ok: true });
+    }
+  );
+});
+
+app.post("/api/report", authMiddleware, requireNotBanned, (req, res) => {
+  const { target_user_id, message_id, room_id, reason } = req.body || {};
+  const reporter = req.user.id;
+  if (!reason) return res.status(400).json({ error: "reason_required" });
+
+  const id = uuidv4();
+  db.run(
+    `INSERT INTO reports (id, reporter_id, target_user_id, message_id, room_id, reason, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [id, reporter, target_user_id || null, message_id || null, room_id || null, String(reason).slice(0, 300), Date.now()],
+    (err) => {
+      if (err) return res.status(500).json({ error: "db_error" });
+
+      // Basic automated enforcement example:
+      // If a user gets many reports quickly, set read_only (MVP simplistic).
+      if (target_user_id) {
+        db.get(
+          `SELECT COUNT(*) as c FROM reports WHERE target_user_id=? AND created_at >= ?`,
+          [target_user_id, Date.now() - 24 * 60 * 60 * 1000],
+          (e2, row) => {
+            if (!e2 && row && row.c >= 5) {
+              db.run(`UPDATE users SET status='read_only' WHERE id=?`, [target_user_id]);
+            }
+          }
+        );
+      }
+
+      res.json({ ok: true });
+    }
+  );
+});
+
+// -------- THERAPIST QUEUE + PRIVATE SUPPORT --------
+
+// Create / join therapist queue
+app.post("/api/private/request", authMiddleware, requireNotBanned, (req, res) => {
+  const { category } = req.body || {};
+  const userId = req.user.id;
+
+  const therapistId = process.env.THERAPIST_USER_ID;
+  if (!therapistId) {
+    return res.status(500).json({
+      error: "therapist_not_configured",
+      hint: "Create your therapist account then set THERAPIST_USER_ID in .env"
+    });
+  }
+
+  const id = uuidv4();
+  db.run(
+    `INSERT INTO therapist_queue (id, user_id, therapist_id, category, created_at, status)
+     VALUES (?, ?, ?, ?, ?, 'waiting')`,
+    [id, userId, therapistId, category || null, Date.now()],
+    (err) => {
+      if (err) return res.status(500).json({ error: "db_error" });
+
+      // Create a private room for this session (MVP: private room)
+      const roomId = uuidv4();
+      db.run(
+        `INSERT INTO rooms (id, category, room_type, created_at, created_by, meta)
+         VALUES (?, ?, 'private', ?, ?, ?)`,
+        [roomId, category || "Private Support", Date.now(), userId, JSON.stringify({ userId, therapistId, queueId: id })],
+        (e2) => {
+          if (e2) return res.status(500).json({ error: "db_error" });
+          res.json({ ok: true, queue_id: id, private_room_id: roomId });
+        }
+      );
+    }
+  );
+});
+
+// Therapist: view queue
+app.get("/api/therapist/queue", authMiddleware, requireNotBanned, (req, res) => {
+  if (!req.user.is_therapist) return res.status(403).json({ error: "therapist_only" });
+  db.all(
+    `
+    SELECT q.*, u.username
+    FROM therapist_queue q
+    JOIN users u ON u.id=q.user_id
+    WHERE q.therapist_id=?
+    ORDER BY q.created_at ASC
+    LIMIT 100
+    `,
+    [req.user.id],
+    (err, rows) => {
+      if (err) return res.status(500).json({ error: "db_error" });
+      res.json(rows);
+    }
+  );
+});
+
+// -------- DAILY CHECK-IN + MATCHING --------
+
+app.post("/api/checkin", authMiddleware, requireNotBanned, (req, res) => {
+  const userId = req.user.id;
+  const { mood, topic, intensity, reflection } = req.body || {};
+  if (!mood) return res.status(400).json({ error: "mood_required" });
+
+  const dk = dayKey();
+  const id = uuidv4();
+  db.run(
+    `INSERT INTO checkins (id, user_id, mood, topic, intensity, reflection, created_at, day_key)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, userId, String(mood).slice(0, 40), topic ? String(topic).slice(0, 60) : null, intensity || null, reflection ? String(reflection).slice(0, 500) : null, Date.now(), dk],
+    (err) => {
+      if (err) return res.status(500).json({ error: "db_error" });
+
+      // Create support request + match supporters → support thread notifications
+      const reqId = uuidv4();
+      db.run(
+        `INSERT INTO support_requests (id, requester_id, mood, topic, created_at, day_key, status)
+         VALUES (?, ?, ?, ?, ?, ?, 'open')`,
+        [reqId, userId, String(mood).slice(0, 40), topic ? String(topic).slice(0, 60) : null, Date.now(), dk],
+        (e2) => {
+          if (e2) return res.status(500).json({ error: "db_error" });
+
+          matchAndNotifySupporters({
+            requestId: reqId,
+            requesterId: userId,
+            mood: String(mood).slice(0, 40),
+            topic: topic ? String(topic).slice(0, 60) : null
+          });
+
+          res.json({ ok: true, checkin_id: id, support_request_id: reqId });
+        }
+      );
+    }
+  );
+});
+
+// -------- NOTIFICATIONS --------
+
+app.get("/api/notifications", authMiddleware, requireNotBanned, (req, res) => {
+  db.all(
+    `SELECT id, title, body, link_room_id, created_at, read FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 50`,
+    [req.user.id],
+    (err, rows) => {
+      if (err) return res.status(500).json({ error: "db_error" });
+      res.json(rows);
+    }
+  );
+});
+
+app.post("/api/notifications/:id/read", authMiddleware, requireNotBanned, (req, res) => {
+  db.run(`UPDATE notifications SET read=1 WHERE id=? AND user_id=?`, [req.params.id, req.user.id], (err) => {
+    if (err) return res.status(500).json({ error: "db_error" });
+    res.json({ ok: true });
+  });
+});
+
+// -------- PRIVACY / DELETION --------
+
+app.post("/api/privacy/delete_account", authMiddleware, requireNotBanned, (req, res) => {
+  const userId = req.user.id;
+
+  // Delete user = cascades messages due to FK; also remove blocks etc.
+  db.run(`DELETE FROM users WHERE id=?`, [userId], (err) => {
+    if (err) return res.status(500).json({ error: "db_error" });
+    res.json({ ok: true });
+  });
+});
+
+// -------- THERAPIST SETUP (you) --------
+// Make your account a therapist + alias
+app.post("/api/therapist/enable", authMiddleware, requireNotBanned, async (req, res) => {
+  const { alias } = req.body || {};
+  const a = alias ? String(alias).slice(0, 40) : "Therapist";
+  db.run(
+    `UPDATE users SET is_therapist=1, therapist_alias=?, therapist_verified=1 WHERE id=?`,
+    [a, req.user.id],
+    (err) => {
+      if (err) return res.status(500).json({ error: "db_error" });
+      res.json({ ok: true, message: "Therapist enabled. Set THERAPIST_USER_ID in .env to your user id." });
+    }
+  );
+});
+
+// -------- TERMS TEXT (for UI) --------
+app.get("/api/legal/room_consent_text", (req, res) => {
+  res.json({
+    title: "Community Support Room – Guidelines & Consent",
+    text: [
+      "This room is a peer-support space for respectful encouragement and shared experiences. It is not a substitute for professional therapy, medical diagnosis, or emergency care.",
+      "By entering, you agree to communicate with kindness and respect. No harassment, hate, threats, or shaming. No doxxing or attempts to identify other users.",
+      "Do not provide dangerous advice (including medication instructions). If you are in immediate danger, contact local emergency services.",
+      "The platform may remove content and restrict accounts that violate these rules. Participation does not create a therapist–client relationship unless you initiate a private session."
+    ]
+  });
+});
+
+app.listen(process.env.PORT || 3000, () => {
+  console.log(`Server running on http://localhost:${process.env.PORT || 3000}`);
+});
+
+
+⸻
+
+10) public/index.html (simple UI to test everything fast)
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Sukoon MVP</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <h1>Sukoon MVP</h1>
+
+    <div class="card">
+      <h2>Auth</h2>
+      <div class="row">
+        <input id="username" placeholder="username" />
+        <input id="password" placeholder="password" type="password" />
+        <input id="email" placeholder="optional email" />
+      </div>
+      <div class="row">
+        <button onclick="register()">Register</button>
+        <button onclick="login()">Login</button>
+        <button onclick="enableTherapist()">Enable Therapist (me)</button>
+      </div>
+      <div class="small" id="me"></div>
+    </div>
+
+    <div class="card">
+      <h2>Rooms</h2>
+      <button onclick="loadRooms()">Load Rooms</button>
+      <div id="rooms"></div>
+    </div>
+
+    <div class="card">
+      <h2>Daily Check-in</h2>
+      <div class="row">
+        <select id="mood">
+          <option>Calm</option>
+          <option>Anxious</option>
+          <option>Overwhelmed</option>
+          <option>Lonely</option>
+          <option>Sad</option>
+          <option>Hopeful</option>
+          <option>Angry</option>
+        </select>
+        <select id="topic">
+          <option value="">(optional topic)</option>
+          <option>Work Stress</option>
+          <option>Marriage & Relationships</option>
+          <option>Family Issues</option>
+          <option>University Stress</option>
+          <option>Bullying</option>
+          <option>Grief</option>
+        </select>
+        <select id="intensity">
+          <option value="">(intensity)</option>
+          <option value="1">1 (low)</option>
+          <option value="2">2 (medium)</option>
+          <option value="3">3 (high)</option>
+        </select>
+      </div>
+      <textarea id="reflection" placeholder="optional reflection (max 500 chars)"></textarea>
+      <button onclick="checkin()">Submit Check-in</button>
+      <div class="small" id="checkinStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>Private Support (Therapist Queue)</h2>
+      <button onclick="requestPrivate()">Request Private Support</button>
+      <div class="small" id="privateStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>Notifications (MVP inbox)</h2>
+      <button onclick="loadNotifications()">Load Notifications</button>
+      <div id="notifs"></div>
+    </div>
+
+    <div class="card">
+      <h2>Room Chat</h2>
+      <div class="small">Select a room from Rooms, accept consent if required, then load messages.</div>
+      <div class="row">
+        <input id="roomId" placeholder="roomId" />
+        <button onclick="acceptConsent()">Accept Consent</button>
+        <button onclick="loadMessages()">Load Messages</button>
+      </div>
+      <div id="messages" class="chat"></div>
+      <div class="row">
+        <input id="msg" placeholder="type message..." />
+        <button onclick="sendMessage()">Send</button>
+      </div>
+      <div class="small" id="chatStatus"></div>
+    </div>
+
+    <div class="card danger">
+      <h2>Privacy</h2>
+      <button onclick="deleteAccount()">Delete my account</button>
+      <div class="small">This permanently deletes your user and messages.</div>
+    </div>
+
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
+
+
+⸻
+
+11) public/app.js
+
+let token = null;
+let me = null;
+
+function headers() {
+  return token ? { "Content-Type": "application/json", "Authorization": "Bearer " + token } : { "Content-Type": "application/json" };
+}
+
+function setMe(u) {
+  me = u;
+  document.getElementById("me").textContent = me ? `Logged in as: ${me.username} (therapist=${me.is_therapist})` : "";
+}
+
+async function register() {
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value.trim();
+  const email = document.getElementById("email").value.trim();
+
+  const r = await fetch("/api/auth/register", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ username, password, email })
+  });
+  const j = await r.json();
+  if (j.token) {
+    token = j.token;
+    setMe(j.user);
+  } else alert(JSON.stringify(j));
+}
+
+async function login() {
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value.trim();
+
+  const r = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ username, password })
+  });
+  const j = await r.json();
+  if (j.token) {
+    token = j.token;
+    setMe(j.user);
+  } else alert(JSON.stringify(j));
+}
+
+async function enableTherapist() {
+  const alias = prompt("Therapist alias (e.g., Dr Noor)","Dr Noor");
+  const r = await fetch("/api/therapist/enable", { method:"POST", headers: headers(), body: JSON.stringify({ alias }) });
+  const j = await r.json();
+  alert(JSON.stringify(j, null, 2));
+}
+
+async function loadRooms() {
+  const r = await fetch("/api/rooms", { headers: headers() });
+  const rooms = await r.json();
+  const el = document.getElementById("rooms");
+  el.innerHTML = "";
+  rooms.forEach(room => {
+    const div = document.createElement("div");
+    div.className = "room";
+    div.innerHTML = `<b>${room.room_type}</b> — ${room.category}<br/><span class="small">${room.id}</span>
+      <button onclick="pickRoom('${room.id}')">Use</button>`;
+    el.appendChild(div);
+  });
+}
+
+function pickRoom(id) {
+  document.getElementById("roomId").value = id;
+}
+
+async function acceptConsent() {
+  const roomId = document.getElementById("roomId").value.trim();
+  const legal = await fetch("/api/legal/room_consent_text");
+  const txt = await legal.json();
+  alert(txt.title + "\n\n" + txt.text.join("\n\n"));
+
+  const ok = confirm("Accept guidelines & consent for this room?");
+  if (!ok) return;
+
+  const r = await fetch(`/api/rooms/${roomId}/consent`, { method:"POST", headers: headers() });
+  const j = await r.json();
+  document.getElementById("chatStatus").textContent = JSON.stringify(j);
+}
+
+async function loadMessages() {
+  const roomId = document.getElementById("roomId").value.trim();
+  const r = await fetch(`/api/rooms/${roomId}/messages`, { headers: headers() });
+  const j = await r.json();
+  const el = document.getElementById("messages");
+  el.innerHTML = "";
+
+  if (j.error) {
+    document.getElementById("chatStatus").textContent = JSON.stringify(j);
+    return;
+  }
+
+  j.messages.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "msg";
+    div.innerHTML = `<b>${m.sender_name}</b>: ${escapeHtml(m.body)} <span class="small">${new Date(m.created_at).toLocaleString()}</span>`;
+    el.appendChild(div);
+  });
+  el.scrollTop = el.scrollHeight;
+}
+
+async function sendMessage() {
+  const roomId = document.getElementById("roomId").value.trim();
+  const body = document.getElementById("msg").value.trim();
+  const r = await fetch(`/api/rooms/${roomId}/messages`, { method:"POST", headers: headers(), body: JSON.stringify({ body }) });
+  const j = await r.json();
+  if (j.crisis) alert(j.crisis.title + "\n\n" + j.crisis.body);
+  if (j.error) document.getElementById("chatStatus").textContent = JSON.stringify(j);
+  document.getElementById("msg").value = "";
+  await loadMessages();
+}
+
+async function checkin() {
+  const mood = document.getElementById("mood").value;
+  const topic = document.getElementById("topic").value || null;
+  const intensity = document.getElementById("intensity").value ? Number(document.getElementById("intensity").value) : null;
+  const reflection = document.getElementById("reflection").value || null;
+
+  const r = await fetch("/api/checkin", { method:"POST", headers: headers(), body: JSON.stringify({ mood, topic, intensity, reflection }) });
+  const j = await r.json();
+  document.getElementById("checkinStatus").textContent = JSON.stringify(j);
+}
+
+async function requestPrivate() {
+  const r = await fetch("/api/private/request", { method:"POST", headers: headers(), body: JSON.stringify({ category: "General" }) });
+  const j = await r.json();
+  document.getElementById("privateStatus").textContent = JSON.stringify(j);
+  if (j.private_room_id) {
+    document.getElementById("roomId").value = j.private_room_id;
+  }
+}
+
+async function loadNotifications() {
+  const r = await fetch("/api/notifications", { headers: headers() });
+  const notifs = await r.json();
+  const el = document.getElementById("notifs");
+  el.innerHTML = "";
+  notifs.forEach(n => {
+    const div = document.createElement("div");
+    div.className = "notif";
+    div.innerHTML = `<b>${escapeHtml(n.title)}</b><br/>${escapeHtml(n.body)}<br/>
+      <span class="small">${new Date(n.created_at).toLocaleString()}</span>
+      ${n.link_room_id ? `<button onclick="openNotifRoom('${n.link_room_id}','${n.id}')">Open</button>` : ""}
+      <button onclick="markRead('${n.id}')">Mark read</button>`;
+    el.appendChild(div);
+  });
+}
+
+async function openNotifRoom(roomId, notifId) {
+  document.getElementById("roomId").value = roomId;
+  await markRead(notifId);
+  await loadMessages();
+}
+
+async function markRead(id) {
+  await fetch(`/api/notifications/${id}/read`, { method:"POST", headers: headers() });
+}
+
+async function deleteAccount() {
+  const ok = confirm("Delete your account permanently?");
+  if (!ok) return;
+  const r = await fetch("/api/privacy/delete_account", { method:"POST", headers: headers() });
+  const j = await r.json();
+  alert(JSON.stringify(j));
+  token = null;
+  setMe(null);
+}
+
+function escapeHtml(s) {
+  return String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+}
+
+
+⸻
+
+12) public/style.css
+
+body { font-family: system-ui, Arial; background:#f7f7fb; margin:0; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 18px; }
+h1 { margin: 8px 0 16px; }
+.card { background:#fff; border:1px solid #e5e5ee; border-radius: 12px; padding: 14px; margin: 12px 0; }
+.row { display:flex; gap:10px; flex-wrap: wrap; margin: 8px 0; }
+input, select, textarea { padding: 10px; border-radius: 10px; border:1px solid #ddd; flex:1; min-width: 180px; }
+button { padding: 10px 12px; border-radius: 10px; border:1px solid #bbb; background:#fafafa; cursor:pointer; }
+button:hover { background:#f0f0f0; }
+.small { color:#666; font-size: 12px; }
+.chat { max-height: 260px; overflow:auto; border:1px solid #eee; border-radius: 10px; padding: 10px; background:#fcfcff; }
+.msg { padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+.room, .notif { padding: 10px; border:1px solid #eee; border-radius: 10px; margin: 8px 0; }
+.danger { border-color: #ffd6d6; background:#fff6f6; }
+textarea { min-height: 70px; }
+
+
+⸻
+
+13) How to run it in Replit
+	1.	Create Replit → Node.js
+	2.	Add files exactly as above
+	3.	In Shell:
+	•	npm install
+	4.	Create .env from .env.example and set:
+	•	JWT_SECRET to something long
+	5.	Click Run
+
+Set yourself as the first therapist
+	•	Register your account
+	•	Click Enable Therapist (me) in the UI
+	•	Copy your user id? (MVP doesn’t show it yet)
+	•	Quick way: add an endpoint or temporarily log it (if you want, tell me and I’ll add it)
+	•	Set THERAPIST_USER_ID in .env to your user id
+	•	Restart
+
+(If you want, I’ll modify the UI to display your user id automatically.)
+
+⸻
+
+14) What’s included (so you can confirm nothing is missing)
+
+✅ Anonymous users (username/password, optional email)
+✅ Room-by-category group chats
+✅ Per-room consent & guidelines gate
+✅ Support matching based on mood/topic history
+✅ Notifications inbox (MVP version of push notifications)
+✅ Support threads (safer than blasting the open room) with TTL cleanup
+✅ Private therapist support request + private room + queue foundation
+✅ Moderation:
+	•	keyword flagging (harassment/doxxing/dangerous advice/self-harm)
+	•	hide severe content
+	•	reports → automatic read-only if repeated
+	•	blocks
+	•	rate limits
+✅ Crisis banner response logic
+✅ Account deletion endpoint
+✅ Therapist pseudonym + “verified” flag
+
+⸻
+
+Next (optional but recommended)
+
+If you want the next step, I can extend this codebase with:
+	•	Real push notifications (Web Push VAPID for browsers; mobile later)
+	•	A proper Therapist dashboard page (queue + threads + user summaries)
+	•	“Women-only / men-only” room enforcement
+	•	Subscription entitlements (Basic/Premium) and limits (message caps / queue priority)
+
+If you say “add therapist dashboard + show my user id”, I’ll paste the exact additional files/patches.

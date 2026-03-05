@@ -1,0 +1,221 @@
+import React from 'react';
+import {
+  View, Text, FlatList, Pressable, StyleSheet, Platform,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import Colors from '@/constants/colors';
+import { useApp } from '@/contexts/AppContext';
+import type { AppNotification } from '@/lib/types';
+
+function timeAgo(ts: number): string {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
+function NotificationItem({ item, onPress, onMarkRead }: {
+  item: AppNotification;
+  onPress: () => void;
+  onMarkRead: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onMarkRead();
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.notifItem,
+        !item.read && styles.notifUnread,
+        pressed && { opacity: 0.9 },
+      ]}
+    >
+      <View style={[styles.notifIcon, { backgroundColor: item.read ? Colors.surfaceElevated : Colors.primaryMuted }]}>
+        <Ionicons
+          name={item.linkRoomId ? 'chatbubble' : 'notifications'}
+          size={18}
+          color={item.read ? Colors.textTertiary : Colors.primary}
+        />
+      </View>
+      <View style={styles.notifContent}>
+        <Text style={[styles.notifTitle, !item.read && styles.notifTitleUnread]}>{item.title}</Text>
+        <Text style={styles.notifBody} numberOfLines={2}>{item.body}</Text>
+        <Text style={styles.notifTime}>{timeAgo(item.createdAt)}</Text>
+      </View>
+      {!item.read && <View style={styles.unreadDot} />}
+    </Pressable>
+  );
+}
+
+export default function NotificationsScreen() {
+  const insets = useSafeAreaInsets();
+  const { notifications, markNotificationRead, markAllRead, user } = useApp();
+  const webTopInset = Platform.OS === 'web' ? 67 : 0;
+
+  if (!user) {
+    router.replace('/onboarding');
+    return null;
+  }
+
+  const hasUnread = notifications.some((n) => !n.read);
+
+  const handleNotifPress = (notif: AppNotification) => {
+    if (notif.linkRoomId) {
+      router.push({ pathname: '/room/[id]', params: { id: notif.linkRoomId } });
+    }
+  };
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Notifications</Text>
+        {hasUnread && (
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              markAllRead();
+            }}
+            hitSlop={12}
+          >
+            <Text style={styles.markAllText}>Mark all read</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <FlatList
+        data={notifications}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <NotificationItem
+            item={item}
+            onPress={() => handleNotifPress(item)}
+            onMarkRead={() => markNotificationRead(item.id)}
+          />
+        )}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: insets.bottom + 100 },
+          notifications.length === 0 && styles.emptyContainer,
+        ]}
+        contentInsetAdjustmentBehavior="automatic"
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Ionicons name="notifications-off-outline" size={48} color={Colors.textTertiary} />
+            <Text style={styles.emptyTitle}>No notifications yet</Text>
+            <Text style={styles.emptyText}>You'll see alerts and updates here</Text>
+          </View>
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 16,
+  },
+  title: {
+    fontSize: 26,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.text,
+  },
+  markAllText: {
+    fontSize: 14,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.primary,
+  },
+  listContent: {
+    paddingHorizontal: 20,
+    gap: 8,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  notifItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    padding: 14,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  notifUnread: {
+    borderColor: Colors.primary + '30',
+    backgroundColor: Colors.primaryMuted + '40',
+  },
+  notifIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifContent: {
+    flex: 1,
+    gap: 3,
+  },
+  notifTitle: {
+    fontSize: 14,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.text,
+  },
+  notifTitleUnread: {
+    fontFamily: 'Inter_600SemiBold',
+  },
+  notifBody: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+    lineHeight: 18,
+  },
+  notifTime: {
+    fontSize: 11,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textTertiary,
+    marginTop: 2,
+  },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.primary,
+  },
+  empty: {
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: 80,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+    marginTop: 8,
+  },
+  emptyText: {
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+  },
+});

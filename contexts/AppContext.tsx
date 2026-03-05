@@ -1,13 +1,17 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, ReactNode } from 'react';
 import * as Crypto from 'expo-crypto';
 import { getData, setData, KEYS } from '@/lib/storage';
-import type { User, CheckIn, Room, Message, AppNotification, MoodType, SupportRequest } from '@/lib/types';
-import { ROOM_CATEGORIES } from '@/lib/types';
+import type {
+  User, CheckIn, Room, Message, AppNotification, MoodType,
+  SupportRequest, TherapistQueueItem, Report,
+} from '@/lib/types';
+import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS } from '@/lib/types';
 
 interface AppContextValue {
   user: User | null;
   setUser: (u: User | null) => void;
   createUser: (username: string) => Promise<User>;
+  updateUser: (updates: Partial<User>) => Promise<void>;
   checkins: CheckIn[];
   addCheckin: (mood: MoodType, topic: string, intensity: number, reflection: string) => Promise<CheckIn>;
   todayCheckin: CheckIn | null;
@@ -23,7 +27,11 @@ interface AppContextValue {
   blockedUsers: string[];
   blockUser: (userId: string) => void;
   supportRequests: SupportRequest[];
-  requestSupport: (mood: MoodType, topic: string) => Promise<void>;
+  requestSupport: (mood: MoodType, topic: string) => Promise<string>;
+  therapistQueue: TherapistQueueItem[];
+  requestTherapist: (category: string) => Promise<TherapistQueueItem>;
+  reports: Report[];
+  reportContent: (targetUserId?: string, messageId?: string, roomId?: string, reason?: string) => Promise<void>;
   isLoading: boolean;
 }
 
@@ -58,19 +66,75 @@ function generateRooms(): Room[] {
   }));
 }
 
+const SAMPLE_MESSAGES: Record<string, string[]> = {
+  anxiety: [
+    "Breathing exercises have really helped me lately. Has anyone tried the 4-7-8 technique?",
+    "I've been feeling this way for a while now. It helps to know I'm not alone.",
+    "My therapist suggested grounding techniques. They work better than I expected.",
+    "Thank you for sharing. I relate to this so much.",
+    "Small steps every day. That's what keeps me going.",
+  ],
+  work_stress: [
+    "Setting boundaries with my manager was the hardest thing but so worth it.",
+    "Does anyone else struggle with switching off after work?",
+    "I started journaling about work frustrations. Surprisingly calming.",
+    "Remember: your worth isn't defined by your productivity.",
+    "Sending you all strength. We're in this together.",
+  ],
+  marriage: [
+    "Communication is everything. We started having weekly check-ins.",
+    "It's okay to seek couples counseling. It saved our relationship.",
+    "Has anyone tried writing letters to their partner instead of texting?",
+    "Boundaries with in-laws are so important. Don't feel guilty about it.",
+  ],
+  loneliness: [
+    "Even being surrounded by people, the feeling doesn't always go away.",
+    "I found that volunteering helped me connect with others meaningfully.",
+    "This community has been such a safe space for me.",
+    "One day at a time. That's what I keep telling myself.",
+    "Your feelings are valid. Don't let anyone tell you otherwise.",
+  ],
+  family: [
+    "Setting boundaries with family is one of the hardest things to do.",
+    "I spoke to a counselor recently and it made a big difference.",
+    "Remember that you can love your family and still protect your peace.",
+    "Has anyone dealt with generational trauma? How did you start healing?",
+  ],
+  university: [
+    "Exam season is tough. Remember to take breaks.",
+    "I found study groups really help with the isolation.",
+    "It's okay to not have everything figured out.",
+    "Mental health days are valid. Take them when you need to.",
+  ],
+  bullying: [
+    "You are not what they say about you. Remember that.",
+    "Documenting everything helped me when I needed to report it.",
+    "Finding one supportive person makes all the difference.",
+    "Healing takes time. Be patient with yourself.",
+  ],
+  grief: [
+    "Grief isn't linear. Some days are harder than others.",
+    "I found comfort in keeping a memory journal.",
+    "It's okay to still feel their absence years later.",
+    "Talking about them keeps their memory alive. Share when you're ready.",
+  ],
+};
+
 function generateMessages(roomId: string): Message[] {
   const msgs: Message[] = [];
-  const count = Math.floor(Math.random() * 6) + 3;
+  const roomMsgs = SAMPLE_MESSAGES[roomId] || SAMPLE_MESSAGES.anxiety;
+  const count = Math.min(roomMsgs.length, Math.floor(Math.random() * 3) + 3);
   const now = Date.now();
+
   for (let i = 0; i < count; i++) {
     const name = randomUser();
     msgs.push({
       id: `${roomId}_msg_${i}`,
       roomId,
-      senderId: `sim_${name.toLowerCase()}`,
+      senderId: `sim_${name.toLowerCase()}_${i}`,
       senderName: name,
-      body: getSimulatedMessage(roomId, i),
-      createdAt: now - (count - i) * 120000,
+      body: roomMsgs[i % roomMsgs.length],
+      createdAt: now - (count - i) * 180000,
       flagged: false,
       hidden: false,
     });
@@ -78,27 +142,11 @@ function generateMessages(roomId: string): Message[] {
   return msgs;
 }
 
-function getSimulatedMessage(roomId: string, index: number): string {
-  const general = [
-    "I've been feeling this way for a while now. It helps to know I'm not alone.",
-    "Thank you for sharing. I relate to this so much.",
-    "Has anyone tried journaling? It helped me process similar feelings.",
-    "Sending you all strength. We're in this together.",
-    "I found that taking small walks really calms my mind.",
-    "Remember: it's okay to not be okay sometimes.",
-    "This community has been such a safe space for me.",
-    "I spoke to a counselor recently and it made a big difference.",
-    "One day at a time. That's what I keep telling myself.",
-    "Your feelings are valid. Don't let anyone tell you otherwise.",
-  ];
-  return general[index % general.length];
-}
-
 function generateNotifications(): AppNotification[] {
   const now = Date.now();
   return [
     {
-      id: 'notif_1',
+      id: 'notif_welcome',
       userId: '',
       title: 'Welcome to Sukoon',
       body: 'Your safe space for support and healing. Start with a daily check-in.',
@@ -106,7 +154,7 @@ function generateNotifications(): AppNotification[] {
       read: false,
     },
     {
-      id: 'notif_2',
+      id: 'notif_room',
       userId: '',
       title: 'New activity in Anxiety room',
       body: '3 new messages since your last visit.',
@@ -115,7 +163,7 @@ function generateNotifications(): AppNotification[] {
       read: false,
     },
     {
-      id: 'notif_3',
+      id: 'notif_checkin',
       userId: '',
       title: 'Evening check-in reminder',
       body: "How are you feeling today? Take a moment to reflect.",
@@ -134,6 +182,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [consents, setConsents] = useState<string[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<string[]>([]);
   const [supportRequests, setSupportRequests] = useState<SupportRequest[]>([]);
+  const [therapistQueue, setTherapistQueue] = useState<TherapistQueueItem[]>([]);
+  const [reports, setReports] = useState<Report[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -180,6 +230,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await setData(KEYS.USER, u);
     }
   }, []);
+
+  const updateUser = useCallback(async (updates: Partial<User>) => {
+    if (!user) return;
+    const updated = { ...user, ...updates };
+    setUserState(updated);
+    await setData(KEYS.USER, updated);
+  }, [user]);
 
   const createUser = useCallback(async (username: string): Promise<User> => {
     const newUser: User = {
@@ -268,36 +325,163 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await setData(KEYS.BLOCKS, updated);
   }, [blockedUsers]);
 
-  const requestSupport = useCallback(async (mood: MoodType, topic: string) => {
+  const requestSupport = useCallback(async (mood: MoodType, topic: string): Promise<string> => {
+    const ttlMs = SUPPORT_THREAD_TTL_HOURS * 60 * 60 * 1000;
+    const supportRoomId = `support_${generateId().slice(0, 8)}`;
+
+    const supportRoom: Room = {
+      id: supportRoomId,
+      category: topic || mood,
+      roomType: 'support_thread',
+      createdAt: Date.now(),
+      expiresAt: Date.now() + ttlMs,
+      memberCount: 0,
+      activeNow: 0,
+      createdBy: user?.id,
+    };
+
+    setRooms((prev) => [supportRoom, ...prev]);
+
     const req: SupportRequest = {
       id: generateId(),
       requesterId: user?.id || '',
       mood,
       topic,
       createdAt: Date.now(),
+      dayKey: getDayKey(),
       status: 'open',
     };
-    const updated = [req, ...supportRequests];
-    setSupportRequests(updated);
-    await setData(KEYS.SUPPORT_REQUESTS, updated);
+    const updatedRequests = [req, ...supportRequests];
+    setSupportRequests(updatedRequests);
+    await setData(KEYS.SUPPORT_REQUESTS, updatedRequests);
+
+    const systemMsg: Message = {
+      id: generateId(),
+      roomId: supportRoomId,
+      senderId: 'system',
+      senderName: 'Sukoon',
+      body: 'Support circle created. This is a safe space to share and connect. This thread will be available for 48 hours.',
+      createdAt: Date.now(),
+      flagged: false,
+      hidden: false,
+      isSystem: true,
+    };
+    setMessages((prev) => ({
+      ...prev,
+      [supportRoomId]: [systemMsg],
+    }));
 
     const notif: AppNotification = {
       id: generateId(),
       userId: user?.id || '',
-      title: 'Support request submitted',
-      body: 'A therapist will be matched with you shortly.',
+      title: 'Support circle created',
+      body: 'We found people who may relate to you. You can start sharing safely.',
+      linkRoomId: supportRoomId,
       createdAt: Date.now(),
       read: false,
     };
     const updatedNotifs = [notif, ...notifications];
     setNotifications(updatedNotifs);
     await setData(KEYS.NOTIFICATIONS, updatedNotifs);
-  }, [user, supportRequests, notifications]);
+
+    giveConsent(supportRoomId);
+
+    return supportRoomId;
+  }, [user, supportRequests, notifications, giveConsent]);
+
+  const requestTherapist = useCallback(async (category: string): Promise<TherapistQueueItem> => {
+    const privateRoomId = `private_${generateId().slice(0, 8)}`;
+
+    const privateRoom: Room = {
+      id: privateRoomId,
+      category: category || 'Private Support',
+      roomType: 'private',
+      createdAt: Date.now(),
+      memberCount: 2,
+      activeNow: 1,
+      createdBy: user?.id,
+    };
+    setRooms((prev) => [privateRoom, ...prev]);
+
+    const queueItem: TherapistQueueItem = {
+      id: generateId(),
+      userId: user?.id || '',
+      therapistId: 'therapist_default',
+      category,
+      createdAt: Date.now(),
+      status: 'waiting',
+      privateRoomId,
+    };
+    const updatedQueue = [queueItem, ...therapistQueue];
+    setTherapistQueue(updatedQueue);
+
+    const systemMsg: Message = {
+      id: generateId(),
+      roomId: privateRoomId,
+      senderId: 'system',
+      senderName: 'Sukoon',
+      body: 'You have been added to the therapist queue. A verified therapist will join this private session shortly.',
+      createdAt: Date.now(),
+      flagged: false,
+      hidden: false,
+      isSystem: true,
+    };
+    setMessages((prev) => ({
+      ...prev,
+      [privateRoomId]: [systemMsg],
+    }));
+
+    const notif: AppNotification = {
+      id: generateId(),
+      userId: user?.id || '',
+      title: 'Private support requested',
+      body: 'You are in the therapist queue. A therapist will be matched shortly.',
+      linkRoomId: privateRoomId,
+      createdAt: Date.now(),
+      read: false,
+    };
+    const updatedNotifs = [notif, ...notifications];
+    setNotifications(updatedNotifs);
+    await setData(KEYS.NOTIFICATIONS, updatedNotifs);
+
+    giveConsent(privateRoomId);
+
+    return queueItem;
+  }, [user, therapistQueue, notifications, giveConsent]);
+
+  const reportContent = useCallback(async (
+    targetUserId?: string, messageId?: string, roomId?: string, reason?: string
+  ) => {
+    const report: Report = {
+      id: generateId(),
+      reporterId: user?.id || '',
+      targetUserId,
+      messageId,
+      roomId,
+      reason: reason || 'Inappropriate content',
+      createdAt: Date.now(),
+    };
+    const updated = [report, ...reports];
+    setReports(updated);
+
+    const notif: AppNotification = {
+      id: generateId(),
+      userId: user?.id || '',
+      title: 'Report submitted',
+      body: 'Thank you for helping keep our community safe. We will review this shortly.',
+      createdAt: Date.now(),
+      read: false,
+    };
+    const updatedNotifs = [notif, ...notifications];
+    setNotifications(updatedNotifs);
+    await setData(KEYS.NOTIFICATIONS, updatedNotifs);
+  }, [user, reports, notifications]);
 
   const value = useMemo(() => ({
     user,
     setUser,
     createUser,
+    updateUser,
     checkins,
     addCheckin,
     todayCheckin,
@@ -314,12 +498,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     blockUser,
     supportRequests,
     requestSupport,
+    therapistQueue,
+    requestTherapist,
+    reports,
+    reportContent,
     isLoading,
   }), [
-    user, setUser, createUser, checkins, addCheckin, todayCheckin,
+    user, setUser, createUser, updateUser, checkins, addCheckin, todayCheckin,
     rooms, messages, addMessage, notifications, unreadCount,
     markNotificationRead, markAllRead, consents, giveConsent,
-    blockedUsers, blockUser, supportRequests, requestSupport, isLoading,
+    blockedUsers, blockUser, supportRequests, requestSupport,
+    therapistQueue, requestTherapist, reports, reportContent, isLoading,
   ]);
 
   return (

@@ -11,7 +11,7 @@ interface CheckInCardProps {
 
 export function CheckInCard({ checkin }: CheckInCardProps) {
   const moodInfo = MOODS.find((m) => m.key === checkin.mood);
-  const moodColor = Colors.mood[checkin.mood];
+  const moodColor = moodInfo?.color || Colors.primary;
   const date = new Date(checkin.createdAt);
   const dateStr = date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

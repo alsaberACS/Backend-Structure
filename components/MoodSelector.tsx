@@ -19,57 +19,89 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
 
   return (
     <View style={styles.container}>
-      {MOODS.map((mood) => {
-        const isSelected = selected === mood.key;
-        const moodColor = Colors.mood[mood.key];
-        return (
-          <Pressable
-            key={mood.key}
-            onPress={() => handleSelect(mood.key)}
-            style={({ pressed }) => [
-              styles.moodItem,
-              isSelected && { backgroundColor: moodColor + '18', borderColor: moodColor },
-              pressed && { opacity: 0.8, transform: [{ scale: 0.95 }] },
-            ]}
-            testID={`mood-${mood.key}`}
-          >
-            <View style={[styles.iconCircle, { backgroundColor: isSelected ? moodColor + '22' : Colors.surfaceElevated }]}>
-              <Ionicons
-                name={mood.icon as any}
-                size={26}
-                color={isSelected ? moodColor : Colors.textTertiary}
-              />
-            </View>
-            <Text style={[styles.moodLabel, isSelected && { color: moodColor, fontFamily: 'Inter_600SemiBold' }]}>
-              {mood.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+      <View style={styles.row}>
+        {MOODS.slice(0, 4).map((mood) => {
+          const isSelected = selected === mood.key;
+          return (
+            <Pressable
+              key={mood.key}
+              onPress={() => handleSelect(mood.key)}
+              style={({ pressed }) => [
+                styles.moodItem,
+                isSelected && { backgroundColor: mood.color + '18', borderColor: mood.color },
+                pressed && { opacity: 0.8, transform: [{ scale: 0.95 }] },
+              ]}
+              testID={`mood-${mood.key}`}
+            >
+              <View style={[styles.iconCircle, { backgroundColor: isSelected ? mood.color + '22' : Colors.surfaceElevated }]}>
+                <Ionicons
+                  name={mood.icon as any}
+                  size={24}
+                  color={isSelected ? mood.color : Colors.textTertiary}
+                />
+              </View>
+              <Text style={[styles.moodLabel, isSelected && { color: mood.color, fontFamily: 'Inter_600SemiBold' }]}>
+                {mood.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={styles.row}>
+        {MOODS.slice(4).map((mood) => {
+          const isSelected = selected === mood.key;
+          return (
+            <Pressable
+              key={mood.key}
+              onPress={() => handleSelect(mood.key)}
+              style={({ pressed }) => [
+                styles.moodItem,
+                isSelected && { backgroundColor: mood.color + '18', borderColor: mood.color },
+                pressed && { opacity: 0.8, transform: [{ scale: 0.95 }] },
+              ]}
+              testID={`mood-${mood.key}`}
+            >
+              <View style={[styles.iconCircle, { backgroundColor: isSelected ? mood.color + '22' : Colors.surfaceElevated }]}>
+                <Ionicons
+                  name={mood.icon as any}
+                  size={24}
+                  color={isSelected ? mood.color : Colors.textTertiary}
+                />
+              </View>
+              <Text style={[styles.moodLabel, isSelected && { color: mood.color, fontFamily: 'Inter_600SemiBold' }]}>
+                {mood.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    gap: 8,
+  },
+  row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     gap: 6,
   },
   moodItem: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 14,
+    paddingVertical: 12,
     paddingHorizontal: 4,
     borderRadius: 16,
     borderWidth: 1.5,
     borderColor: 'transparent',
-    gap: 8,
+    gap: 6,
   },
   iconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
