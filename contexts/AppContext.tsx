@@ -3,15 +3,16 @@ import * as Crypto from 'expo-crypto';
 import { getData, setData, KEYS } from '@/lib/storage';
 import type {
   User, CheckIn, Room, Message, AppNotification, MoodType,
-  SupportRequest, TherapistQueueItem, Report,
+  SupportRequest, TherapistQueueItem, Report, SubscriptionTier,
 } from '@/lib/types';
-import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS } from '@/lib/types';
+import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS, PREMIUM_THREAD_TTL_HOURS, THERAPIST_MESSAGE_LIMITS } from '@/lib/types';
 
 interface AppContextValue {
   user: User | null;
   setUser: (u: User | null) => void;
   createUser: (username: string) => Promise<User>;
   updateUser: (updates: Partial<User>) => Promise<void>;
+  updateSubscription: (tier: SubscriptionTier) => Promise<void>;
   checkins: CheckIn[];
   addCheckin: (mood: MoodType, topic: string, intensity: number, reflection: string) => Promise<CheckIn>;
   todayCheckin: CheckIn | null;
@@ -29,7 +30,9 @@ interface AppContextValue {
   supportRequests: SupportRequest[];
   requestSupport: (mood: MoodType, topic: string) => Promise<string>;
   therapistQueue: TherapistQueueItem[];
-  requestTherapist: (category: string) => Promise<TherapistQueueItem>;
+  requestTherapist: (category: string, initialMessage: string) => Promise<TherapistQueueItem>;
+  canMessageTherapist: () => boolean;
+  therapistMessagesUsed: number;
   reports: Report[];
   reportContent: (targetUserId?: string, messageId?: string, roomId?: string, reason?: string) => Promise<void>;
   isLoading: boolean;
@@ -40,6 +43,11 @@ const AppContext = createContext<AppContextValue | null>(null);
 function getDayKey(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getMonthKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
 function generateId(): string {
@@ -53,6 +61,28 @@ const SIMULATED_USERS = [
 
 function randomUser(): string {
   return SIMULATED_USERS[Math.floor(Math.random() * SIMULATED_USERS.length)];
+}
+
+const THERAPIST_REPLIES: Record<string, string[]> = {
+  default: [
+    "Thank you for reaching out and sharing this with me. It takes courage to express what you're going through. I want you to know that your feelings are completely valid, and it's important that you're taking this step. Let's explore this together at your pace. What do you think has been the main trigger recently?",
+    "I appreciate you opening up about this. What you're describing is more common than you might think, and the fact that you're seeking support shows real strength. I'd like to understand more about your experience. Can you tell me when you first started noticing these feelings?",
+    "Thank you for trusting me with this. I can hear how much this is weighing on you, and I want to assure you that there's no judgment here. Let's work through this together. Would you feel comfortable sharing a bit more about how this has been affecting your daily life?",
+  ],
+  anxiety: [
+    "Thank you for sharing this with me. Anxiety can feel overwhelming, but it's important to remember that what you're experiencing is your body's natural response. Let's work on some strategies together. Have you tried any grounding techniques before, like deep breathing or the 5-4-3-2-1 sensory method?",
+  ],
+  work_stress: [
+    "I hear you, and work-related stress is something many people struggle with. It's important to set healthy boundaries. Let's explore what specific aspects of work are causing the most pressure, and we can develop some coping strategies together. What does a typical stressful day look like for you?",
+  ],
+  family: [
+    "Family dynamics can be really challenging, and it's understandable that this is affecting you. Your feelings about this situation are valid. Let's talk about what specific aspects of the family situation are most difficult for you right now, and we can work on setting healthy boundaries together.",
+  ],
+};
+
+function getTherapistReply(category: string, _message: string): string {
+  const categoryReplies = THERAPIST_REPLIES[category] || THERAPIST_REPLIES.default;
+  return categoryReplies[Math.floor(Math.random() * categoryReplies.length)];
 }
 
 function generateRooms(): Room[] {
@@ -192,20 +222,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   async function loadData() {
     try {
-      const [u, c, n, con, bl, sr] = await Promise.all([
+      const [u, c, n, con, bl, sr, tq] = await Promise.all([
         getData<User>(KEYS.USER),
         getData<CheckIn[]>(KEYS.CHECKINS),
         getData<AppNotification[]>(KEYS.NOTIFICATIONS),
         getData<string[]>(KEYS.CONSENTS),
         getData<string[]>(KEYS.BLOCKS),
         getData<SupportRequest[]>(KEYS.SUPPORT_REQUESTS),
+        getData<TherapistQueueItem[]>(KEYS.THERAPIST_QUEUE),
       ]);
 
-      if (u) setUserState(u);
+      if (u) {
+        if (!u.subscription) u.subscription = 'free';
+        setUserState(u);
+      }
       if (c) setCheckins(c);
       if (con) setConsents(con);
       if (bl) setBlockedUsers(bl);
       if (sr) setSupportRequests(sr);
+      if (tq) setTherapistQueue(tq);
 
       const generatedRooms = generateRooms();
       setRooms(generatedRooms);
@@ -238,6 +273,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await setData(KEYS.USER, updated);
   }, [user]);
 
+  const updateSubscription = useCallback(async (tier: SubscriptionTier) => {
+    if (!user) return;
+    const updated = { ...user, subscription: tier };
+    setUserState(updated);
+    await setData(KEYS.USER, updated);
+
+    const notif: AppNotification = {
+      id: generateId(),
+      userId: user.id,
+      title: tier === 'free' ? 'Plan updated' : `Upgraded to ${tier.charAt(0).toUpperCase() + tier.slice(1)}`,
+      body: tier === 'free'
+        ? 'You are now on the Free plan.'
+        : `Welcome to the ${tier.charAt(0).toUpperCase() + tier.slice(1)} plan. Enjoy your new features!`,
+      createdAt: Date.now(),
+      read: false,
+    };
+    const updatedNotifs = [notif, ...notifications];
+    setNotifications(updatedNotifs);
+    await setData(KEYS.NOTIFICATIONS, updatedNotifs);
+  }, [user, notifications]);
+
   const createUser = useCallback(async (username: string): Promise<User> => {
     const newUser: User = {
       id: generateId(),
@@ -247,6 +303,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       optInNotifications: true,
       quietHoursStart: null,
       quietHoursEnd: null,
+      subscription: 'free',
       createdAt: Date.now(),
     };
     setUserState(newUser);
@@ -326,7 +383,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [blockedUsers]);
 
   const requestSupport = useCallback(async (mood: MoodType, topic: string): Promise<string> => {
-    const ttlMs = SUPPORT_THREAD_TTL_HOURS * 60 * 60 * 1000;
+    const ttlHours = user?.subscription === 'premium' ? PREMIUM_THREAD_TTL_HOURS : SUPPORT_THREAD_TTL_HOURS;
+    const ttlMs = ttlHours * 60 * 60 * 1000;
     const supportRoomId = `support_${generateId().slice(0, 8)}`;
 
     const supportRoom: Room = {
@@ -360,7 +418,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       roomId: supportRoomId,
       senderId: 'system',
       senderName: 'Sukoon',
-      body: 'Support circle created. This is a safe space to share and connect. This thread will be available for 48 hours.',
+      body: `Support circle created. This is a safe space to share and connect. This thread will be available for ${ttlHours} hours.`,
       createdAt: Date.now(),
       flagged: false,
       hidden: false,
@@ -389,7 +447,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return supportRoomId;
   }, [user, supportRequests, notifications, giveConsent]);
 
-  const requestTherapist = useCallback(async (category: string): Promise<TherapistQueueItem> => {
+  const therapistMessagesUsed = useMemo(() => {
+    const currentMonth = getMonthKey();
+    return therapistQueue.filter(
+      (q) => q.userId === user?.id && q.createdAt > new Date(currentMonth + '-01').getTime()
+    ).length;
+  }, [therapistQueue, user]);
+
+  const canMessageTherapist = useCallback(() => {
+    if (!user) return false;
+    const limit = THERAPIST_MESSAGE_LIMITS[user.subscription];
+    if (limit === -1) return true;
+    return therapistMessagesUsed < limit;
+  }, [user, therapistMessagesUsed]);
+
+  const requestTherapist = useCallback(async (category: string, initialMessage: string): Promise<TherapistQueueItem> => {
+    if (!user) throw new Error('Not authenticated');
+    const limit = THERAPIST_MESSAGE_LIMITS[user.subscription];
+    if (limit === 0) throw new Error('Therapist messaging requires a paid subscription');
+    if (limit > 0) {
+      const currentMonth = getMonthKey();
+      const monthUsage = therapistQueue.filter(
+        (q) => q.userId === user.id && q.createdAt > new Date(currentMonth + '-01').getTime()
+      ).length;
+      if (monthUsage >= limit) throw new Error('Monthly therapist message limit reached');
+    }
+
     const privateRoomId = `private_${generateId().slice(0, 8)}`;
 
     const privateRoom: Room = {
@@ -408,34 +491,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
       userId: user?.id || '',
       therapistId: 'therapist_default',
       category,
+      initialMessage,
       createdAt: Date.now(),
-      status: 'waiting',
+      status: 'pending',
       privateRoomId,
     };
     const updatedQueue = [queueItem, ...therapistQueue];
     setTherapistQueue(updatedQueue);
+    await setData(KEYS.THERAPIST_QUEUE, updatedQueue);
+
+    const userMsg: Message = {
+      id: generateId(),
+      roomId: privateRoomId,
+      senderId: user?.id || '',
+      senderName: user?.username || '',
+      body: initialMessage,
+      createdAt: Date.now(),
+      flagged: false,
+      hidden: false,
+    };
 
     const systemMsg: Message = {
       id: generateId(),
       roomId: privateRoomId,
       senderId: 'system',
       senderName: 'Sukoon',
-      body: 'You have been added to the therapist queue. A verified therapist will join this private session shortly.',
-      createdAt: Date.now(),
+      body: 'Your message has been sent to the therapist. You will receive a reply at the earliest convenience. This is an asynchronous conversation \u2014 you do not need to stay online.',
+      createdAt: Date.now() + 1,
       flagged: false,
       hidden: false,
       isSystem: true,
     };
     setMessages((prev) => ({
       ...prev,
-      [privateRoomId]: [systemMsg],
+      [privateRoomId]: [userMsg, systemMsg],
     }));
 
     const notif: AppNotification = {
       id: generateId(),
       userId: user?.id || '',
-      title: 'Private support requested',
-      body: 'You are in the therapist queue. A therapist will be matched shortly.',
+      title: 'Message sent to therapist',
+      body: 'Your message has been delivered. A therapist will respond at their earliest convenience.',
       linkRoomId: privateRoomId,
       createdAt: Date.now(),
       read: false,
@@ -445,6 +541,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await setData(KEYS.NOTIFICATIONS, updatedNotifs);
 
     giveConsent(privateRoomId);
+
+    setTimeout(() => {
+      const therapistReply: Message = {
+        id: generateId(),
+        roomId: privateRoomId,
+        senderId: 'therapist_default',
+        senderName: 'Dr. Amina',
+        body: getTherapistReply(category, initialMessage),
+        createdAt: Date.now(),
+        flagged: false,
+        hidden: false,
+      };
+      setMessages((prev) => ({
+        ...prev,
+        [privateRoomId]: [...(prev[privateRoomId] || []), therapistReply],
+      }));
+
+      const replyNotif: AppNotification = {
+        id: generateId(),
+        userId: user.id,
+        title: 'Therapist replied',
+        body: 'Dr. Amina has responded to your message.',
+        linkRoomId: privateRoomId,
+        createdAt: Date.now(),
+        read: false,
+      };
+      setNotifications((prev) => [replyNotif, ...prev]);
+
+      setTherapistQueue((prev) =>
+        prev.map((q) =>
+          q.id === queueItem.id ? { ...q, status: 'active' as const } : q
+        )
+      );
+    }, 8000 + Math.random() * 7000);
 
     return queueItem;
   }, [user, therapistQueue, notifications, giveConsent]);
@@ -482,6 +612,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setUser,
     createUser,
     updateUser,
+    updateSubscription,
     checkins,
     addCheckin,
     todayCheckin,
@@ -500,15 +631,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     requestSupport,
     therapistQueue,
     requestTherapist,
+    canMessageTherapist,
+    therapistMessagesUsed,
     reports,
     reportContent,
     isLoading,
   }), [
-    user, setUser, createUser, updateUser, checkins, addCheckin, todayCheckin,
+    user, setUser, createUser, updateUser, updateSubscription, checkins, addCheckin, todayCheckin,
     rooms, messages, addMessage, notifications, unreadCount,
     markNotificationRead, markAllRead, consents, giveConsent,
     blockedUsers, blockUser, supportRequests, requestSupport,
-    therapistQueue, requestTherapist, reports, reportContent, isLoading,
+    therapistQueue, requestTherapist, canMessageTherapist, therapistMessagesUsed,
+    reports, reportContent, isLoading,
   ]);
 
   return (

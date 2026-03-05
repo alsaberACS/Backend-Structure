@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, Platform, Modal, Alert,
+  View, Text, ScrollView, Pressable, StyleSheet, Platform, Modal, Alert, TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,11 +10,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
 import { CheckInCard } from '@/components/CheckInCard';
-import { MOODS } from '@/lib/types';
+import { ConsentSheet } from '@/components/ConsentSheet';
+import { MOODS, THERAPIST_MESSAGE_LIMITS } from '@/lib/types';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { user, todayCheckin, checkins, rooms, requestSupport, requestTherapist } = useApp();
+  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed } = useApp();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
   React.useEffect(() => {
@@ -34,6 +35,9 @@ export default function HomeScreen() {
     r.createdBy === user.id &&
     (!r.expiresAt || r.expiresAt > now)
   );
+  const privateChats = rooms.filter(r =>
+    r.roomType === 'private' && r.createdBy === user.id
+  );
 
   function getGreeting(): string {
     const h = new Date().getHours();
@@ -42,16 +46,62 @@ export default function HomeScreen() {
     return 'Good evening';
   }
 
-  const [showPrivateDisclaimer, setShowPrivateDisclaimer] = useState(false);
+  const [showTherapistConsent, setShowTherapistConsent] = useState(false);
+  const [showMessageForm, setShowMessageForm] = useState(false);
+  const [therapistMessage, setTherapistMessage] = useState('');
+  const [sendingMessage, setSendingMessage] = useState(false);
 
-  const handleRequestTherapist = async () => {
-    setShowPrivateDisclaimer(true);
+  const handleRequestTherapist = () => {
+    if (user.subscription === 'free') {
+      const msg = 'Therapist messaging is available on Basic ($9/mo) and Premium ($20/mo) plans. Would you like to view the plans?';
+      if (Platform.OS === 'web') {
+        if (confirm(msg)) {
+          router.push('/plans');
+        }
+      } else {
+        Alert.alert('Upgrade Required', msg, [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'View Plans', onPress: () => router.push('/plans') },
+        ]);
+      }
+      return;
+    }
+
+    if (!canMessageTherapist()) {
+      const limit = THERAPIST_MESSAGE_LIMITS[user.subscription];
+      const msg = `You have used all ${limit} therapist messages this month. Upgrade to Premium for unlimited messages.`;
+      if (Platform.OS === 'web') {
+        if (confirm(msg + ' View plans?')) {
+          router.push('/plans');
+        }
+      } else {
+        Alert.alert('Message Limit Reached', msg, [
+          { text: 'OK', style: 'cancel' },
+          { text: 'Upgrade', onPress: () => router.push('/plans') },
+        ]);
+      }
+      return;
+    }
+
+    setShowTherapistConsent(true);
   };
 
-  const confirmPrivateSupport = async () => {
-    setShowPrivateDisclaimer(false);
+  const handleConsentAccepted = () => {
+    setShowTherapistConsent(false);
+    setShowMessageForm(true);
+  };
+
+  const handleSendTherapistMessage = async () => {
+    const trimmed = therapistMessage.trim();
+    if (!trimmed || sendingMessage) return;
+
+    setSendingMessage(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const item = await requestTherapist(todayCheckin?.topic || 'General');
+    const item = await requestTherapist(todayCheckin?.topic || 'General', trimmed);
+    setSendingMessage(false);
+    setTherapistMessage('');
+    setShowMessageForm(false);
+
     if (item.privateRoomId) {
       router.push({ pathname: '/room/[id]', params: { id: item.privateRoomId } });
     }
@@ -61,6 +111,9 @@ export default function HomeScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push({ pathname: '/room/[id]', params: { id: roomId } });
   };
+
+  const subscriptionLabel = user.subscription === 'free' ? 'Free' : user.subscription === 'basic' ? 'Basic' : 'Premium';
+  const subscriptionColor = user.subscription === 'free' ? Colors.success : user.subscription === 'basic' ? Colors.primary : Colors.accent;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
@@ -81,6 +134,24 @@ export default function HomeScreen() {
             <Text style={styles.avatarText}>{user.username.charAt(0).toUpperCase()}</Text>
           </Pressable>
         </View>
+
+        <Pressable
+          onPress={() => router.push('/plans')}
+          style={({ pressed }) => [styles.planBanner, pressed && { opacity: 0.9 }]}
+        >
+          <View style={[styles.planBadge, { backgroundColor: subscriptionColor + '18' }]}>
+            <Ionicons
+              name={user.subscription === 'free' ? 'leaf-outline' : user.subscription === 'basic' ? 'star-outline' : 'diamond-outline'}
+              size={16}
+              color={subscriptionColor}
+            />
+            <Text style={[styles.planBadgeText, { color: subscriptionColor }]}>{subscriptionLabel} Plan</Text>
+          </View>
+          <Text style={styles.planCta}>
+            {user.subscription === 'free' ? 'Upgrade for therapist access' : 'Manage plan'}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
+        </Pressable>
 
         {!todayCheckin ? (
           <Pressable
@@ -159,13 +230,45 @@ export default function HomeScreen() {
               ]}
             >
               <View style={[styles.actionIcon, { backgroundColor: Colors.accent + '18' }]}>
-                <Ionicons name="medkit" size={22} color={Colors.accent} />
+                <Ionicons name="mail" size={22} color={Colors.accent} />
               </View>
-              <Text style={styles.actionLabel}>Private Support</Text>
-              <Text style={styles.actionSub}>Therapist session</Text>
+              <Text style={styles.actionLabel}>Message Therapist</Text>
+              <Text style={styles.actionSub}>
+                {user.subscription === 'free'
+                  ? 'Upgrade required'
+                  : user.subscription === 'basic'
+                    ? `${Math.max(0, 3 - therapistMessagesUsed)} messages left`
+                    : 'Unlimited'}
+              </Text>
             </Pressable>
           </View>
         </View>
+
+        {privateChats.length > 0 && (
+          <View style={styles.threadsSection}>
+            <Text style={styles.sectionTitle}>Therapist Conversations</Text>
+            {privateChats.map((chat) => (
+              <Pressable
+                key={chat.id}
+                onPress={() => handleOpenSupportThread(chat.id)}
+                style={({ pressed }) => [
+                  styles.threadCard,
+                  { borderColor: Colors.primaryMuted },
+                  pressed && { opacity: 0.9 },
+                ]}
+              >
+                <View style={[styles.threadIcon, { backgroundColor: Colors.primaryMuted }]}>
+                  <Ionicons name="mail-open" size={20} color={Colors.primary} />
+                </View>
+                <View style={styles.threadContent}>
+                  <Text style={styles.threadTitle}>{chat.category}</Text>
+                  <Text style={styles.threadMeta}>Async conversation</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         {supportThreads.length > 0 && (
           <View style={styles.threadsSection}>
@@ -210,40 +313,72 @@ export default function HomeScreen() {
       </ScrollView>
 
       <Modal
-        visible={showPrivateDisclaimer}
-        animationType="fade"
+        visible={showTherapistConsent}
+        animationType="slide"
         transparent
-        onRequestClose={() => setShowPrivateDisclaimer(false)}
+        onRequestClose={() => setShowTherapistConsent(false)}
       >
         <View style={styles.disclaimerOverlay}>
           <View style={[styles.disclaimerSheet, { paddingBottom: insets.bottom + 16 }]}>
-            <View style={styles.disclaimerIconWrap}>
-              <Ionicons name="shield-checkmark" size={32} color={Colors.primary} />
+            <ConsentSheet
+              roomName="therapist"
+              variant="therapist"
+              onAccept={handleConsentAccepted}
+              onDecline={() => setShowTherapistConsent(false)}
+            />
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showMessageForm}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowMessageForm(false)}
+      >
+        <View style={styles.disclaimerOverlay}>
+          <View style={[styles.messageFormSheet, { paddingBottom: insets.bottom + 16 }]}>
+            <View style={styles.messageFormIconWrap}>
+              <Ionicons name="mail" size={28} color={Colors.primary} />
             </View>
-            <Text style={styles.disclaimerTitle}>Private Support Disclaimer</Text>
-            <Text style={styles.disclaimerBody}>
-              Conversations on this platform are intended for emotional support and guidance and do not replace medical diagnosis, emergency care, or licensed clinical treatment.
+            <Text style={styles.messageFormTitle}>Write to a Therapist</Text>
+            <Text style={styles.messageFormSubtitle}>
+              Describe what you are going through. The therapist will respond at their earliest convenience.
             </Text>
-            <Text style={styles.disclaimerBody}>
-              If you are in immediate danger or experiencing a mental-health emergency, contact local emergency services.
-            </Text>
-            <Text style={styles.disclaimerBody}>
-              By continuing, you acknowledge this is not a therapist-client relationship unless a private session has been initiated and accepted.
-            </Text>
+            <TextInput
+              style={styles.messageFormInput}
+              value={therapistMessage}
+              onChangeText={setTherapistMessage}
+              placeholder="Share what's on your mind..."
+              placeholderTextColor={Colors.textTertiary}
+              multiline
+              maxLength={1000}
+              textAlignVertical="top"
+              testID="therapist-message-input"
+            />
             <Pressable
-              onPress={confirmPrivateSupport}
+              onPress={handleSendTherapistMessage}
+              disabled={!therapistMessage.trim() || sendingMessage}
               style={({ pressed }) => [
-                styles.disclaimerAcceptBtn,
+                styles.messageFormSendBtn,
+                (!therapistMessage.trim() || sendingMessage) && { opacity: 0.5 },
                 pressed && { opacity: 0.9 },
               ]}
+              testID="send-therapist-message"
             >
-              <Text style={styles.disclaimerAcceptText}>I understand, continue</Text>
+              <Ionicons name="send" size={18} color={Colors.textInverse} />
+              <Text style={styles.messageFormSendText}>
+                {sendingMessage ? 'Sending...' : 'Send Message'}
+              </Text>
             </Pressable>
             <Pressable
-              onPress={() => setShowPrivateDisclaimer(false)}
-              style={styles.disclaimerDeclineBtn}
+              onPress={() => {
+                setShowMessageForm(false);
+                setTherapistMessage('');
+              }}
+              style={styles.messageFormCancelBtn}
             >
-              <Text style={styles.disclaimerDeclineText}>Go back</Text>
+              <Text style={styles.messageFormCancelText}>Cancel</Text>
             </Pressable>
           </View>
         </View>
@@ -290,6 +425,34 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: 'Inter_700Bold',
     color: Colors.primary,
+  },
+  planBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  planBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  planBadgeText: {
+    fontSize: 13,
+    fontFamily: 'Inter_600SemiBold',
+  },
+  planCta: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
   },
   checkinCta: {
     flexDirection: 'row',
@@ -448,48 +611,68 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
+  },
+  messageFormSheet: {
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     padding: 24,
     alignItems: 'center',
     gap: 12,
   },
-  disclaimerIconWrap: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+  messageFormIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: Colors.primaryMuted,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
   },
-  disclaimerTitle: {
-    fontSize: 18,
+  messageFormTitle: {
+    fontSize: 20,
     fontFamily: 'Inter_700Bold',
     color: Colors.text,
   },
-  disclaimerBody: {
+  messageFormSubtitle: {
     fontSize: 14,
     fontFamily: 'Inter_400Regular',
     color: Colors.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
   },
-  disclaimerAcceptBtn: {
+  messageFormInput: {
     alignSelf: 'stretch',
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 16,
+    padding: 16,
+    fontSize: 15,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.text,
+    minHeight: 120,
+    maxHeight: 200,
+    lineHeight: 22,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  messageFormSendBtn: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
     backgroundColor: Colors.primary,
     borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',
-    marginTop: 8,
+    justifyContent: 'center',
+    gap: 8,
   },
-  disclaimerAcceptText: {
+  messageFormSendText: {
     fontSize: 16,
     fontFamily: 'Inter_600SemiBold',
     color: Colors.textInverse,
   },
-  disclaimerDeclineBtn: {
+  messageFormCancelBtn: {
     paddingVertical: 8,
   },
-  disclaimerDeclineText: {
+  messageFormCancelText: {
     fontSize: 14,
     fontFamily: 'Inter_500Medium',
     color: Colors.textSecondary,

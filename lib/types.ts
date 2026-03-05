@@ -1,5 +1,7 @@
 export type MoodType = 'calm' | 'anxious' | 'overwhelmed' | 'lonely' | 'sad' | 'hopeful' | 'angry';
 
+export type SubscriptionTier = 'free' | 'basic' | 'premium';
+
 export interface User {
   id: string;
   username: string;
@@ -8,6 +10,7 @@ export interface User {
   optInNotifications: boolean;
   quietHoursStart: number | null;
   quietHoursEnd: number | null;
+  subscription: SubscriptionTier;
   createdAt: number;
 }
 
@@ -70,8 +73,9 @@ export interface TherapistQueueItem {
   userId: string;
   therapistId: string;
   category: string;
+  initialMessage: string;
   createdAt: number;
-  status: 'waiting' | 'active' | 'closed';
+  status: 'pending' | 'active' | 'closed';
   privateRoomId?: string;
 }
 
@@ -84,6 +88,82 @@ export interface Report {
   reason: string;
   createdAt: number;
 }
+
+export const SUBSCRIPTION_PLANS: {
+  tier: SubscriptionTier;
+  name: string;
+  nameAr: string;
+  price: string;
+  priceAr: string;
+  features: string[];
+  featuresAr: string[];
+}[] = [
+  {
+    tier: 'free',
+    name: 'Free',
+    nameAr: 'مجاني',
+    price: '$0/mo',
+    priceAr: 'مجاني',
+    features: [
+      'Access all 8 group support rooms',
+      'Daily mood check-ins',
+      'Community peer support',
+      'Content moderation & safety',
+    ],
+    featuresAr: [
+      'الوصول لجميع غرف الدعم الثمانية',
+      'تسجيل المزاج اليومي',
+      'دعم الأقران المجتمعي',
+      'إشراف على المحتوى والسلامة',
+    ],
+  },
+  {
+    tier: 'basic',
+    name: 'Basic',
+    nameAr: 'أساسي',
+    price: '$9/mo',
+    priceAr: '٩ دولار/شهر',
+    features: [
+      'Everything in Free plan',
+      '3 therapist messages per month',
+      '48-hour support threads',
+      'Priority community support',
+    ],
+    featuresAr: [
+      'كل مميزات الخطة المجانية',
+      '٣ رسائل للمعالج شهريا',
+      'خيوط دعم لمدة ٤٨ ساعة',
+      'أولوية الدعم المجتمعي',
+    ],
+  },
+  {
+    tier: 'premium',
+    name: 'Premium',
+    nameAr: 'متميز',
+    price: '$20/mo',
+    priceAr: '٢٠ دولار/شهر',
+    features: [
+      'Everything in Basic plan',
+      'Unlimited therapist messages',
+      'Priority therapist matching',
+      'Extended support threads (72h)',
+      'Detailed mood analytics',
+    ],
+    featuresAr: [
+      'كل مميزات الخطة الأساسية',
+      'رسائل غير محدودة للمعالج',
+      'أولوية التوصيل بالمعالج',
+      'خيوط دعم ممتدة (٧٢ ساعة)',
+      'تحليلات مزاج مفصلة',
+    ],
+  },
+];
+
+export const THERAPIST_MESSAGE_LIMITS: Record<SubscriptionTier, number> = {
+  free: 0,
+  basic: 3,
+  premium: -1,
+};
 
 export const ROOM_CATEGORIES = [
   { key: 'anxiety', label: 'Anxiety', labelAr: 'القلق', icon: 'cloud' as const },
@@ -119,6 +199,7 @@ export const CHECKIN_TOPICS = [
 ];
 
 export const SUPPORT_THREAD_TTL_HOURS = 48;
+export const PREMIUM_THREAD_TTL_HOURS = 72;
 export const MAX_NOTIFICATIONS_PER_DAY = 2;
 export const DEFAULT_CHECKIN_HOUR = 21;
 export const DEFAULT_CHECKIN_MINUTE = 0;

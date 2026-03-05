@@ -9,6 +9,7 @@ import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
+import { SUBSCRIPTION_PLANS } from '@/lib/types';
 
 type RoomPref = 'mixed' | 'women' | 'men';
 
@@ -19,6 +20,18 @@ function formatHour(h: number): string {
   if (h === 12) return '12 PM';
   return `${h - 12} PM`;
 }
+
+const TIER_ICONS: Record<string, string> = {
+  free: 'leaf-outline',
+  basic: 'star-outline',
+  premium: 'diamond-outline',
+};
+
+const TIER_COLORS: Record<string, string> = {
+  free: Colors.success,
+  basic: Colors.primary,
+  premium: Colors.accent,
+};
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -40,6 +53,11 @@ export default function ProfileScreen() {
   const memberSince = new Date(user.createdAt).toLocaleDateString(undefined, {
     month: 'long', year: 'numeric',
   });
+
+  const subscription = user.subscription || 'free';
+  const currentPlan = SUBSCRIPTION_PLANS.find(p => p.tier === subscription);
+  const tierColor = TIER_COLORS[subscription] || Colors.success;
+  const tierIcon = TIER_ICONS[subscription] || 'leaf-outline';
 
   const handleToggleNotifications = (value: boolean) => {
     setNotificationsOn(value);
@@ -144,6 +162,37 @@ export default function ProfileScreen() {
                 : 0}
             </Text>
             <Text style={styles.statLabel}>Days Active</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Subscription</Text>
+          <Pressable
+            onPress={() => router.push('/plans')}
+            style={({ pressed }) => [styles.planCard, pressed && { opacity: 0.9 }]}
+          >
+            <View style={[styles.planIconWrap, { backgroundColor: tierColor + '18' }]}>
+              <Ionicons name={tierIcon as any} size={24} color={tierColor} />
+            </View>
+            <View style={styles.planInfo}>
+              <Text style={styles.planName}>{currentPlan?.name || 'Free'}</Text>
+              <Text style={styles.planPrice}>{currentPlan?.price || '$0/mo'}</Text>
+            </View>
+            <View style={[styles.planChangeBadge, { backgroundColor: tierColor + '18' }]}>
+              <Text style={[styles.planChangeText, { color: tierColor }]}>
+                {subscription === 'free' ? 'Upgrade' : 'Manage'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
+          </Pressable>
+
+          <View style={styles.planFeatures}>
+            {currentPlan?.features.map((feature, idx) => (
+              <View key={idx} style={styles.planFeatureRow}>
+                <Ionicons name="checkmark" size={16} color={tierColor} />
+                <Text style={styles.planFeatureText}>{feature}</Text>
+              </View>
+            ))}
           </View>
         </View>
 
@@ -257,7 +306,7 @@ export default function ProfileScreen() {
           <View style={styles.settingGroup}>
             <Text style={styles.settingGroupTitle}>Language</Text>
             <View style={styles.chipRow}>
-              {([['en', 'English'], ['ar', 'العربية']] as const).map(([key, label]) => (
+              {([['en', 'English'], ['ar', '\u0627\u0644\u0639\u0631\u0628\u064A\u0629']] as const).map(([key, label]) => (
                 <Pressable
                   key={key}
                   onPress={() => handleLanguage(key)}
@@ -375,6 +424,63 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: 'Inter_700Bold',
     color: Colors.text,
+  },
+  planCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  planIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  planInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  planName: {
+    fontSize: 16,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+  },
+  planPrice: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+  },
+  planChangeBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  planChangeText: {
+    fontSize: 12,
+    fontFamily: 'Inter_600SemiBold',
+  },
+  planFeatures: {
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 14,
+    padding: 14,
+    gap: 8,
+  },
+  planFeatureRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  planFeatureText: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.text,
+    flex: 1,
   },
   settingRow: {
     flexDirection: 'row',
