@@ -1,0 +1,175 @@
+let token = null;
+let me = null;
+
+function headers() {
+  return token ? { "Content-Type": "application/json", "Authorization": "Bearer " + token } : { "Content-Type": "application/json" };
+}
+
+function setMe(u) {
+  me = u;
+  document.getElementById("me").textContent = me ? `Logged in as: ${me.username} (therapist=${me.is_therapist})` : "";
+}
+
+async function register() {
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value.trim();
+  const email = document.getElementById("email").value.trim();
+
+  const r = await fetch("/api/auth/register", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ username, password, email })
+  });
+  const j = await r.json();
+  if (j.token) {
+    token = j.token;
+    setMe(j.user);
+  } else alert(JSON.stringify(j));
+}
+
+async function login() {
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value.trim();
+
+  const r = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ username, password })
+  });
+  const j = await r.json();
+  if (j.token) {
+    token = j.token;
+    setMe(j.user);
+  } else alert(JSON.stringify(j));
+}
+
+async function enableTherapist() {
+  const alias = prompt("Therapist alias (e.g., Dr Noor)","Dr Noor");
+  const r = await fetch("/api/therapist/enable", { method:"POST", headers: headers(), body: JSON.stringify({ alias }) });
+  const j = await r.json();
+  alert(JSON.stringify(j, null, 2));
+}
+
+async function loadRooms() {
+  const r = await fetch("/api/rooms", { headers: headers() });
+  const rooms = await r.json();
+  const el = document.getElementById("rooms");
+  el.innerHTML = "";
+  rooms.forEach(room => {
+    const div = document.createElement("div");
+    div.className = "room";
+    div.innerHTML = `<b>${room.room_type}</b> — ${room.category}<br/><span class="small">${room.id}</span>
+      <button onclick="pickRoom('${room.id}')">Use</button>`;
+    el.appendChild(div);
+  });
+}
+
+function pickRoom(id) {
+  document.getElementById("roomId").value = id;
+}
+
+async function acceptConsent() {
+  const roomId = document.getElementById("roomId").value.trim();
+  const legal = await fetch("/api/legal/room_consent_text");
+  const txt = await legal.json();
+  alert(txt.title + "\n\n" + txt.text.join("\n\n"));
+
+  const ok = confirm("Accept guidelines & consent for this room?");
+  if (!ok) return;
+
+  const r = await fetch(`/api/rooms/${roomId}/consent`, { method:"POST", headers: headers() });
+  const j = await r.json();
+  document.getElementById("chatStatus").textContent = JSON.stringify(j);
+}
+
+async function loadMessages() {
+  const roomId = document.getElementById("roomId").value.trim();
+  const r = await fetch(`/api/rooms/${roomId}/messages`, { headers: headers() });
+  const j = await r.json();
+  const el = document.getElementById("messages");
+  el.innerHTML = "";
+
+  if (j.error) {
+    document.getElementById("chatStatus").textContent = JSON.stringify(j);
+    return;
+  }
+
+  j.messages.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "msg";
+    div.innerHTML = `<b>${m.sender_name}</b>: ${escapeHtml(m.body)} <span class="small">${new Date(m.created_at).toLocaleString()}</span>`;
+    el.appendChild(div);
+  });
+  el.scrollTop = el.scrollHeight;
+}
+
+async function sendMessage() {
+  const roomId = document.getElementById("roomId").value.trim();
+  const body = document.getElementById("msg").value.trim();
+  const r = await fetch(`/api/rooms/${roomId}/messages`, { method:"POST", headers: headers(), body: JSON.stringify({ body }) });
+  const j = await r.json();
+  if (j.crisis) alert(j.crisis.title + "\n\n" + j.crisis.body);
+  if (j.error) document.getElementById("chatStatus").textContent = JSON.stringify(j);
+  document.getElementById("msg").value = "";
+  await loadMessages();
+}
+
+async function checkin() {
+  const mood = document.getElementById("mood").value;
+  const topic = document.getElementById("topic").value || null;
+  const intensity = document.getElementById("intensity").value ? Number(document.getElementById("intensity").value) : null;
+  const reflection = document.getElementById("reflection").value || null;
+
+  const r = await fetch("/api/checkin", { method:"POST", headers: headers(), body: JSON.stringify({ mood, topic, intensity, reflection }) });
+  const j = await r.json();
+  document.getElementById("checkinStatus").textContent = JSON.stringify(j);
+}
+
+async function requestPrivate() {
+  const r = await fetch("/api/private/request", { method:"POST", headers: headers(), body: JSON.stringify({ category: "General" }) });
+  const j = await r.json();
+  document.getElementById("privateStatus").textContent = JSON.stringify(j);
+  if (j.private_room_id) {
+    document.getElementById("roomId").value = j.private_room_id;
+  }
+}
+
+async function loadNotifications() {
+  const r = await fetch("/api/notifications", { headers: headers() });
+  const notifs = await r.json();
+  const el = document.getElementById("notifs");
+  el.innerHTML = "";
+  notifs.forEach(n => {
+    const div = document.createElement("div");
+    div.className = "notif";
+    div.innerHTML = `<b>${escapeHtml(n.title)}</b><br/>${escapeHtml(n.body)}<br/>
+      <span class="small">${new Date(n.created_at).toLocaleString()}</span>
+      ${n.link_room_id ? `<button onclick="openNotifRoom('${n.link_room_id}','${n.id}')">Open</button>` : ""}
+      <button onclick="markRead('${n.id}')">Mark read</button>`;
+    el.appendChild(div);
+  });
+}
+
+async function openNotifRoom(roomId, notifId) {
+  document.getElementById("roomId").value = roomId;
+  await markRead(notifId);
+  await loadMessages();
+}
+
+async function markRead(id) {
+  await fetch(`/api/notifications/${id}/read`, { method:"POST", headers: headers() });
+}
+
+async function deleteAccount() {
+  const ok = confirm("Delete your account permanently?");
+  if (!ok) return;
+  const r = await fetch("/api/privacy/delete_account", { method:"POST", headers: headers() });
+  const j = await r.json();
+  alert(JSON.stringify(j));
+  token = null;
+  setMe(null);
+}
+
+function escapeHtml(s) {
+  return String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+}
