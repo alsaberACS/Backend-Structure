@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Sukoon MVP</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <h1>Sukoon MVP</h1>
+
+    <div class="card">
+      <h2>Auth</h2>
+      <div class="row">
+        <input id="username" placeholder="username" />
+        <input id="password" placeholder="password" type="password" />
+        <input id="email" placeholder="optional email" />
+      </div>
+      <div class="row">
+        <button onclick="register()">Register</button>
+        <button onclick="login()">Login</button>
+        <button onclick="enableTherapist()">Enable Therapist (me)</button>
+      </div>
+      <div class="small" id="me"></div>
+    </div>
+
+    <div class="card">
+      <h2>Rooms</h2>
+      <button onclick="loadRooms()">Load Rooms</button>
+      <div id="rooms"></div>
+    </div>
+
+    <div class="card">
+      <h2>Daily Check-in</h2>
+      <div class="row">
+        <select id="mood">
+          <option>Calm</option>
+          <option>Anxious</option>
+          <option>Overwhelmed</option>
+          <option>Lonely</option>
+          <option>Sad</option>
+          <option>Hopeful</option>
+          <option>Angry</option>
+        </select>
+        <select id="topic">
+          <option value="">(optional topic)</option>
+          <option>Work Stress</option>
+          <option>Marriage & Relationships</option>
+          <option>Family Issues</option>
+          <option>University Stress</option>
+          <option>Bullying</option>
+          <option>Grief</option>
+        </select>
+        <select id="intensity">
+          <option value="">(intensity)</option>
+          <option value="1">1 (low)</option>
+          <option value="2">2 (medium)</option>
+          <option value="3">3 (high)</option>
+        </select>
+      </div>
+      <textarea id="reflection" placeholder="optional reflection (max 500 chars)"></textarea>
+      <button onclick="checkin()">Submit Check-in</button>
+      <div class="small" id="checkinStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>Private Support (Therapist Queue)</h2>
+      <button onclick="requestPrivate()">Request Private Support</button>
+      <div class="small" id="privateStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>Notifications (MVP inbox)</h2>
+      <button onclick="loadNotifications()">Load Notifications</button>
+      <div id="notifs"></div>
+    </div>
+
+    <div class="card">
+      <h2>Room Chat</h2>
+      <div class="small">Select a room from Rooms, accept consent if required, then load messages.</div>
+      <div class="row">
+        <input id="roomId" placeholder="roomId" />
+        <button onclick="acceptConsent()">Accept Consent</button>
+        <button onclick="loadMessages()">Load Messages</button>
+      </div>
+      <div id="messages" class="chat"></div>
+      <div class="row">
+        <input id="msg" placeholder="type message..." />
+        <button onclick="sendMessage()">Send</button>
+      </div>
+      <div class="small" id="chatStatus"></div>
+    </div>
+
+    <div class="card danger">
+      <h2>Privacy</h2>
+      <button onclick="deleteAccount()">Delete my account</button>
+      <div class="small">This permanently deletes your user and messages.</div>
+    </div>
+
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
