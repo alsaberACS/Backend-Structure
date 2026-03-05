@@ -9,22 +9,25 @@ import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
 import type { AppNotification } from '@/lib/types';
+import { useLanguage, tr, type Language, type TranslationKeys } from '@/lib/i18n';
 
-function timeAgo(ts: number): string {
+function timeAgo(ts: number, t: TranslationKeys, language: Language): string {
   const diff = Date.now() - ts;
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'Just now';
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return tr(t.notifications.justNow, language);
+  if (mins < 60) return `${mins}${tr(t.notifications.mAgo, language)}`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return `${hours}${tr(t.notifications.hAgo, language)}`;
   const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+  return `${days}${tr(t.notifications.dAgo, language)}`;
 }
 
-function NotificationItem({ item, onPress, onMarkRead }: {
+function NotificationItem({ item, onPress, onMarkRead, t, language }: {
   item: AppNotification;
   onPress: () => void;
   onMarkRead: () => void;
+  t: TranslationKeys;
+  language: Language;
 }) {
   return (
     <Pressable
@@ -49,7 +52,7 @@ function NotificationItem({ item, onPress, onMarkRead }: {
       <View style={styles.notifContent}>
         <Text style={[styles.notifTitle, !item.read && styles.notifTitleUnread]}>{item.title}</Text>
         <Text style={styles.notifBody} numberOfLines={2}>{item.body}</Text>
-        <Text style={styles.notifTime}>{timeAgo(item.createdAt)}</Text>
+        <Text style={styles.notifTime}>{timeAgo(item.createdAt, t, language)}</Text>
       </View>
       {!item.read && <View style={styles.unreadDot} />}
     </Pressable>
@@ -59,6 +62,7 @@ function NotificationItem({ item, onPress, onMarkRead }: {
 export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const { notifications, markNotificationRead, markAllRead, user } = useApp();
+  const { language, t } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
   if (!user) return null;
@@ -74,7 +78,7 @@ export default function NotificationsScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Notifications</Text>
+        <Text style={styles.title}>{tr(t.notifications.title, language)}</Text>
         {hasUnread && (
           <Pressable
             onPress={() => {
@@ -83,7 +87,7 @@ export default function NotificationsScreen() {
             }}
             hitSlop={12}
           >
-            <Text style={styles.markAllText}>Mark all read</Text>
+            <Text style={styles.markAllText}>{tr(t.notifications.markAllRead, language)}</Text>
           </Pressable>
         )}
       </View>
@@ -96,6 +100,8 @@ export default function NotificationsScreen() {
             item={item}
             onPress={() => handleNotifPress(item)}
             onMarkRead={() => markNotificationRead(item.id)}
+            t={t}
+            language={language}
           />
         )}
         contentContainerStyle={[
@@ -108,8 +114,8 @@ export default function NotificationsScreen() {
         ListEmptyComponent={
           <View style={styles.empty}>
             <Ionicons name="notifications-off-outline" size={48} color={Colors.textTertiary} />
-            <Text style={styles.emptyTitle}>No notifications yet</Text>
-            <Text style={styles.emptyText}>You'll see alerts and updates here</Text>
+            <Text style={styles.emptyTitle}>{tr(t.notifications.noNotifications, language)}</Text>
+            <Text style={styles.emptyText}>{tr(t.notifications.noNotificationsDesc, language)}</Text>
           </View>
         }
       />

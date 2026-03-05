@@ -12,11 +12,15 @@ import { useApp } from '@/contexts/AppContext';
 import { CheckInCard } from '@/components/CheckInCard';
 import { ConsentSheet } from '@/components/ConsentSheet';
 import { MOODS, THERAPIST_MESSAGE_LIMITS } from '@/lib/types';
+import { useLanguage, tr } from '@/lib/i18n';
+import { getDailyAffirmation } from '@/lib/affirmations';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed } = useApp();
+  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed, streakData } = useApp();
+  const { language, t, isRTL } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
+  const affirmation = getDailyAffirmation();
 
   React.useEffect(() => {
     if (!user) {
@@ -41,9 +45,9 @@ export default function HomeScreen() {
 
   function getGreeting(): string {
     const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (h < 12) return tr(t.home.goodMorning, language);
+    if (h < 17) return tr(t.home.goodAfternoon, language);
+    return tr(t.home.goodEvening, language);
   }
 
   const [showTherapistConsent, setShowTherapistConsent] = useState(false);
@@ -53,15 +57,15 @@ export default function HomeScreen() {
 
   const handleRequestTherapist = () => {
     if (user.subscription === 'free') {
-      const msg = 'Therapist messaging is available on Basic ($9/mo) and Premium ($20/mo) plans. Would you like to view the plans?';
+      const msg = tr(t.home.upgradeRequiredMsg, language);
       if (Platform.OS === 'web') {
         if (confirm(msg)) {
           router.push('/plans');
         }
       } else {
-        Alert.alert('Upgrade Required', msg, [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'View Plans', onPress: () => router.push('/plans') },
+        Alert.alert(tr(t.home.upgradeRequiredTitle, language), msg, [
+          { text: tr(t.home.cancel, language), style: 'cancel' },
+          { text: tr(t.home.viewPlans, language), onPress: () => router.push('/plans') },
         ]);
       }
       return;
@@ -69,15 +73,15 @@ export default function HomeScreen() {
 
     if (!canMessageTherapist()) {
       const limit = THERAPIST_MESSAGE_LIMITS[user.subscription];
-      const msg = `You have used all ${limit} therapist messages this month. Upgrade to Premium for unlimited messages.`;
+      const msg = `${tr(t.home.messageLimitMsg, language)}`;
       if (Platform.OS === 'web') {
-        if (confirm(msg + ' View plans?')) {
+        if (confirm(msg)) {
           router.push('/plans');
         }
       } else {
-        Alert.alert('Message Limit Reached', msg, [
-          { text: 'OK', style: 'cancel' },
-          { text: 'Upgrade', onPress: () => router.push('/plans') },
+        Alert.alert(tr(t.home.messageLimitReached, language), msg, [
+          { text: tr(t.home.ok, language), style: 'cancel' },
+          { text: tr(t.home.upgrade, language), onPress: () => router.push('/plans') },
         ]);
       }
       return;
@@ -112,8 +116,14 @@ export default function HomeScreen() {
     router.push({ pathname: '/room/[id]', params: { id: roomId } });
   };
 
-  const subscriptionLabel = user.subscription === 'free' ? 'Free' : user.subscription === 'basic' ? 'Basic' : 'Premium';
+  const subscriptionLabel = user.subscription === 'free'
+    ? tr(t.common.free, language)
+    : user.subscription === 'basic'
+      ? tr(t.common.basic, language)
+      : tr(t.common.premium, language);
   const subscriptionColor = user.subscription === 'free' ? Colors.success : user.subscription === 'basic' ? Colors.primary : Colors.accent;
+
+  const rtlText = isRTL ? { textAlign: 'right' as const } : {};
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
@@ -122,10 +132,10 @@ export default function HomeScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
         contentInsetAdjustmentBehavior="automatic"
       >
-        <View style={styles.header}>
+        <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
           <View>
-            <Text style={styles.greeting}>{greeting},</Text>
-            <Text style={styles.username}>{user.username}</Text>
+            <Text style={[styles.greeting, rtlText]}>{greeting},</Text>
+            <Text style={[styles.username, rtlText]}>{user.username}</Text>
           </View>
           <Pressable
             onPress={() => router.push('/(tabs)/profile' as any)}
@@ -135,22 +145,48 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        {streakData.currentStreak > 0 && (
+          <View style={[
+            styles.streakRow,
+            streakData.currentStreak >= 3 && styles.streakRowWarm,
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}>
+            <Ionicons
+              name="flame"
+              size={20}
+              color={streakData.currentStreak >= 3 ? '#E07A5F' : Colors.textTertiary}
+            />
+            <Text style={[
+              styles.streakNumber,
+              streakData.currentStreak >= 3 && { color: '#E07A5F' },
+            ]}>
+              {streakData.currentStreak}
+            </Text>
+            <Text style={[
+              styles.streakLabel,
+              streakData.currentStreak >= 3 && { color: '#C4613F' },
+            ]}>
+              {tr(t.home.dayStreak, language)}
+            </Text>
+          </View>
+        )}
+
         <Pressable
           onPress={() => router.push('/plans')}
-          style={({ pressed }) => [styles.planBanner, pressed && { opacity: 0.9 }]}
+          style={({ pressed }) => [styles.planBanner, pressed && { opacity: 0.9 }, isRTL && { flexDirection: 'row-reverse' }]}
         >
-          <View style={[styles.planBadge, { backgroundColor: subscriptionColor + '18' }]}>
+          <View style={[styles.planBadge, { backgroundColor: subscriptionColor + '18' }, isRTL && { flexDirection: 'row-reverse' }]}>
             <Ionicons
               name={user.subscription === 'free' ? 'leaf-outline' : user.subscription === 'basic' ? 'star-outline' : 'diamond-outline'}
               size={16}
               color={subscriptionColor}
             />
-            <Text style={[styles.planBadgeText, { color: subscriptionColor }]}>{subscriptionLabel} Plan</Text>
+            <Text style={[styles.planBadgeText, { color: subscriptionColor }]}>{subscriptionLabel} {tr(t.home.plan, language)}</Text>
           </View>
-          <Text style={styles.planCta}>
-            {user.subscription === 'free' ? 'Upgrade for therapist access' : 'Manage plan'}
+          <Text style={[styles.planCta, rtlText]}>
+            {user.subscription === 'free' ? tr(t.home.upgradeForTherapist, language) : tr(t.home.managePlan, language)}
           </Text>
-          <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
+          <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={Colors.textTertiary} />
         </Pressable>
 
         {!todayCheckin ? (
@@ -166,45 +202,63 @@ export default function HomeScreen() {
               colors={[Colors.primary, Colors.primaryLight]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={styles.checkinCta}
+              style={[styles.checkinCta, isRTL && { flexDirection: 'row-reverse' }]}
             >
               <View style={styles.ctaIconWrap}>
                 <Ionicons name="heart" size={28} color="rgba(255,255,255,0.9)" />
               </View>
               <View style={styles.ctaContent}>
-                <Text style={styles.ctaTitle}>How are you feeling?</Text>
-                <Text style={styles.ctaSubtitle}>Take a moment to check in with yourself</Text>
+                <Text style={[styles.ctaTitle, rtlText]}>{tr(t.home.howAreYouFeeling, language)}</Text>
+                <Text style={[styles.ctaSubtitle, rtlText]}>{tr(t.home.takeAMoment, language)}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color="rgba(255,255,255,0.7)" />
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="rgba(255,255,255,0.7)" />
             </LinearGradient>
           </Pressable>
         ) : (
           <View style={styles.todayCard}>
-            <View style={styles.todayHeader}>
+            <View style={[styles.todayHeader, isRTL && { flexDirection: 'row-reverse' }]}>
               <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
-              <Text style={styles.todayTitle}>Today's check-in complete</Text>
+              <Text style={[styles.todayTitle, rtlText]}>{tr(t.home.todayCheckinComplete, language)}</Text>
             </View>
-            <View style={styles.todayMoodRow}>
+            <View style={[styles.todayMoodRow, isRTL && { flexDirection: 'row-reverse' }]}>
               {(() => {
                 const moodInfo = MOODS.find(m => m.key === todayCheckin.mood);
                 const moodColor = moodInfo?.color || Colors.primary;
+                const moodKey = todayCheckin.mood as keyof typeof t.moods;
                 return (
-                  <View style={[styles.todayMoodBadge, { backgroundColor: moodColor + '18' }]}>
+                  <View style={[styles.todayMoodBadge, { backgroundColor: moodColor + '18' }, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Text style={{ fontSize: 18 }}>{moodInfo?.emoji || '\u{1F636}'}</Text>
-                    <Text style={[styles.todayMoodText, { color: moodColor }]}>{moodInfo?.label}</Text>
+                    <Text style={[styles.todayMoodText, { color: moodColor }]}>{tr(t.moods[moodKey], language)}</Text>
                   </View>
                 );
               })()}
               {todayCheckin.topic ? (
-                <Text style={styles.todayTopic}>{todayCheckin.topic}</Text>
+                <Text style={[styles.todayTopic, rtlText]}>{todayCheckin.topic}</Text>
               ) : null}
             </View>
           </View>
         )}
 
+        <LinearGradient
+          colors={['rgba(42, 124, 111, 0.08)', 'rgba(42, 124, 111, 0.02)', 'transparent']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.affirmationCard}
+        >
+          <View style={[styles.affirmationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="leaf" size={16} color={Colors.primary} />
+            <Text style={[styles.affirmationLabel, rtlText]}>
+              {tr(t.home.dailyAffirmation, language)}
+            </Text>
+          </View>
+          <Text style={[styles.affirmationText, rtlText]}>
+            {isRTL ? affirmation.ar : affirmation.en}
+          </Text>
+        </LinearGradient>
+
         <View style={styles.quickActions}>
-          <Text style={styles.sectionTitle}>Quick Actions</Text>
-          <View style={styles.actionRow}>
+          <Text style={[styles.sectionTitle, rtlText]}>{tr(t.home.quickActions, language)}</Text>
+          <View style={[styles.actionRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <Pressable
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -218,8 +272,8 @@ export default function HomeScreen() {
               <View style={[styles.actionIcon, { backgroundColor: Colors.category.anxiety + '18' }]}>
                 <Ionicons name="chatbubbles" size={22} color={Colors.category.anxiety} />
               </View>
-              <Text style={styles.actionLabel}>Join a Room</Text>
-              <Text style={styles.actionSub}>{groupRooms.length} categories</Text>
+              <Text style={[styles.actionLabel, rtlText]}>{tr(t.home.joinRoom, language)}</Text>
+              <Text style={[styles.actionSub, rtlText]}>{groupRooms.length} {tr(t.home.categories, language)}</Text>
             </Pressable>
 
             <Pressable
@@ -232,13 +286,13 @@ export default function HomeScreen() {
               <View style={[styles.actionIcon, { backgroundColor: Colors.accent + '18' }]}>
                 <Ionicons name="mail" size={22} color={Colors.accent} />
               </View>
-              <Text style={styles.actionLabel}>Message Therapist</Text>
-              <Text style={styles.actionSub}>
+              <Text style={[styles.actionLabel, rtlText]}>{tr(t.home.messageTherapist, language)}</Text>
+              <Text style={[styles.actionSub, rtlText]}>
                 {user.subscription === 'free'
-                  ? 'Upgrade required'
+                  ? tr(t.home.upgradeRequired, language)
                   : user.subscription === 'basic'
-                    ? `${Math.max(0, 3 - therapistMessagesUsed)} messages left`
-                    : 'Unlimited'}
+                    ? `${Math.max(0, 3 - therapistMessagesUsed)} ${tr(t.home.messagesLeft, language)}`
+                    : tr(t.home.unlimited, language)}
               </Text>
             </Pressable>
           </View>
@@ -246,7 +300,7 @@ export default function HomeScreen() {
 
         {privateChats.length > 0 && (
           <View style={styles.threadsSection}>
-            <Text style={styles.sectionTitle}>Therapist Conversations</Text>
+            <Text style={[styles.sectionTitle, rtlText]}>{tr(t.home.therapistConversations, language)}</Text>
             {privateChats.map((chat) => (
               <Pressable
                 key={chat.id}
@@ -255,16 +309,17 @@ export default function HomeScreen() {
                   styles.threadCard,
                   { borderColor: Colors.primaryMuted },
                   pressed && { opacity: 0.9 },
+                  isRTL && { flexDirection: 'row-reverse' },
                 ]}
               >
                 <View style={[styles.threadIcon, { backgroundColor: Colors.primaryMuted }]}>
                   <Ionicons name="mail-open" size={20} color={Colors.primary} />
                 </View>
                 <View style={styles.threadContent}>
-                  <Text style={styles.threadTitle}>{chat.category}</Text>
-                  <Text style={styles.threadMeta}>Async conversation</Text>
+                  <Text style={[styles.threadTitle, rtlText]}>{chat.category}</Text>
+                  <Text style={[styles.threadMeta, rtlText]}>{tr(t.home.asyncConversation, language)}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
+                <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={Colors.textTertiary} />
               </Pressable>
             ))}
           </View>
@@ -272,7 +327,7 @@ export default function HomeScreen() {
 
         {supportThreads.length > 0 && (
           <View style={styles.threadsSection}>
-            <Text style={styles.sectionTitle}>Active Support Threads</Text>
+            <Text style={[styles.sectionTitle, rtlText]}>{tr(t.home.activeSupportThreads, language)}</Text>
             {supportThreads.map((thread) => {
               const expiresIn = thread.expiresAt ? Math.max(0, Math.ceil((thread.expiresAt - Date.now()) / 3600000)) : 0;
               return (
@@ -282,18 +337,19 @@ export default function HomeScreen() {
                   style={({ pressed }) => [
                     styles.threadCard,
                     pressed && { opacity: 0.9 },
+                    isRTL && { flexDirection: 'row-reverse' },
                   ]}
                 >
                   <View style={styles.threadIcon}>
                     <Ionicons name="heart-circle" size={22} color={Colors.accent} />
                   </View>
                   <View style={styles.threadContent}>
-                    <Text style={styles.threadTitle}>{thread.category}</Text>
-                    <Text style={styles.threadMeta}>
-                      {expiresIn > 0 ? `Expires in ${expiresIn}h` : 'Expired'}
+                    <Text style={[styles.threadTitle, rtlText]}>{thread.category}</Text>
+                    <Text style={[styles.threadMeta, rtlText]}>
+                      {expiresIn > 0 ? `${tr(t.home.expiresIn, language)} ${expiresIn}h` : tr(t.home.expired, language)}
                     </Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
+                  <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={Colors.textTertiary} />
                 </Pressable>
               );
             })}
@@ -302,7 +358,7 @@ export default function HomeScreen() {
 
         {recentCheckins.length > 0 && (
           <View style={styles.historySection}>
-            <Text style={styles.sectionTitle}>Recent Check-ins</Text>
+            <Text style={[styles.sectionTitle, rtlText]}>{tr(t.home.recentCheckins, language)}</Text>
             <View style={styles.historyList}>
               {recentCheckins.map((c) => (
                 <CheckInCard key={c.id} checkin={c} />
@@ -341,15 +397,15 @@ export default function HomeScreen() {
             <View style={styles.messageFormIconWrap}>
               <Ionicons name="mail" size={28} color={Colors.primary} />
             </View>
-            <Text style={styles.messageFormTitle}>Write to a Therapist</Text>
-            <Text style={styles.messageFormSubtitle}>
-              Describe what you are going through. The therapist will respond at their earliest convenience.
+            <Text style={styles.messageFormTitle}>{tr(t.home.writeToTherapist, language)}</Text>
+            <Text style={[styles.messageFormSubtitle, rtlText]}>
+              {tr(t.home.writeToTherapistDesc, language)}
             </Text>
             <TextInput
-              style={styles.messageFormInput}
+              style={[styles.messageFormInput, rtlText]}
               value={therapistMessage}
               onChangeText={setTherapistMessage}
-              placeholder="Share what's on your mind..."
+              placeholder={tr(t.home.shareWhatsOnMind, language)}
               placeholderTextColor={Colors.textTertiary}
               multiline
               maxLength={1000}
@@ -368,7 +424,7 @@ export default function HomeScreen() {
             >
               <Ionicons name="send" size={18} color={Colors.textInverse} />
               <Text style={styles.messageFormSendText}>
-                {sendingMessage ? 'Sending...' : 'Send Message'}
+                {sendingMessage ? tr(t.home.sending, language) : tr(t.home.sendMessage, language)}
               </Text>
             </Pressable>
             <Pressable
@@ -378,7 +434,7 @@ export default function HomeScreen() {
               }}
               style={styles.messageFormCancelBtn}
             >
-              <Text style={styles.messageFormCancelText}>Cancel</Text>
+              <Text style={styles.messageFormCancelText}>{tr(t.home.cancel, language)}</Text>
             </Pressable>
           </View>
         </View>
@@ -425,6 +481,29 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: 'Inter_700Bold',
     color: Colors.primary,
+  },
+  streakRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+  },
+  streakRowWarm: {
+    backgroundColor: 'rgba(224, 122, 95, 0.1)',
+  },
+  streakNumber: {
+    fontSize: 17,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.text,
+  },
+  streakLabel: {
+    fontSize: 13,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.textSecondary,
   },
   planBanner: {
     flexDirection: 'row',
@@ -522,6 +601,31 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'Inter_400Regular',
     color: Colors.textSecondary,
+  },
+  affirmationCard: {
+    borderRadius: 18,
+    padding: 18,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(42, 124, 111, 0.1)',
+  },
+  affirmationHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  affirmationLabel: {
+    fontSize: 12,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.primaryDark,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  affirmationText: {
+    fontSize: 15,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.text,
+    lineHeight: 22,
   },
   quickActions: {
     gap: 12,

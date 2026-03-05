@@ -11,10 +11,12 @@ import { useApp } from '@/contexts/AppContext';
 import { MoodSelector } from '@/components/MoodSelector';
 import type { MoodType } from '@/lib/types';
 import { CHECKIN_TOPICS, MOODS } from '@/lib/types';
+import { useLanguage, tr } from '@/lib/i18n';
 
 export default function CheckInScreen() {
   const insets = useSafeAreaInsets();
   const { addCheckin, requestSupport } = useApp();
+  const { language, t } = useLanguage();
   const [mood, setMood] = useState<MoodType | null>(null);
   const [topic, setTopic] = useState('');
   const [intensity, setIntensity] = useState(2);
@@ -37,6 +39,12 @@ export default function CheckInScreen() {
     router.back();
   };
 
+  const intensityLabels = [
+    { val: 1, label: tr(t.checkin.low, language) },
+    { val: 2, label: tr(t.checkin.medium, language) },
+    { val: 3, label: tr(t.checkin.high, language) },
+  ];
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -44,52 +52,51 @@ export default function CheckInScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 16) }]}
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Daily Check-in</Text>
-          <Text style={styles.subtitle}>How are you feeling right now?</Text>
+          <Text style={styles.title}>{tr(t.checkin.title, language)}</Text>
+          <Text style={styles.subtitle}>{tr(t.checkin.subtitle, language)}</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Mood</Text>
+          <Text style={styles.sectionLabel}>{tr(t.checkin.mood, language)}</Text>
           <MoodSelector selected={mood} onSelect={setMood} />
         </View>
 
         {mood && (
           <>
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>What's on your mind? (optional)</Text>
+              <Text style={styles.sectionLabel}>{tr(t.checkin.whatsOnMind, language)}</Text>
               <View style={styles.topicGrid}>
-                {CHECKIN_TOPICS.map((t) => (
-                  <Pressable
-                    key={t.key}
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      setTopic(topic === t.label ? '' : t.label);
-                    }}
-                    style={[
-                      styles.topicChip,
-                      topic === t.label && styles.topicChipActive,
-                    ]}
-                  >
-                    <Text style={[
-                      styles.topicChipText,
-                      topic === t.label && styles.topicChipTextActive,
-                    ]}>{t.label}</Text>
-                  </Pressable>
-                ))}
+                {CHECKIN_TOPICS.map((tp) => {
+                  const topicLabel = language === 'ar' ? tp.labelAr : tp.label;
+                  return (
+                    <Pressable
+                      key={tp.key}
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        setTopic(topic === tp.label ? '' : tp.label);
+                      }}
+                      style={[
+                        styles.topicChip,
+                        topic === tp.label && styles.topicChipActive,
+                      ]}
+                    >
+                      <Text style={[
+                        styles.topicChipText,
+                        topic === tp.label && styles.topicChipTextActive,
+                      ]}>{topicLabel}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
 
             <View style={styles.section}>
               <View style={styles.intensityHeader}>
-                <Text style={styles.sectionLabel}>Intensity</Text>
+                <Text style={styles.sectionLabel}>{tr(t.checkin.intensity, language)}</Text>
                 <Text style={[styles.intensityValue, { color: moodColor }]}>{intensity}/3</Text>
               </View>
               <View style={styles.intensityRow}>
-                {[
-                  { val: 1, label: 'Low' },
-                  { val: 2, label: 'Medium' },
-                  { val: 3, label: 'High' },
-                ].map((item) => (
+                {intensityLabels.map((item) => (
                   <Pressable
                     key={item.val}
                     onPress={() => {
@@ -111,12 +118,12 @@ export default function CheckInScreen() {
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Reflection (optional)</Text>
+              <Text style={styles.sectionLabel}>{tr(t.checkin.reflection, language)}</Text>
               <TextInput
                 style={styles.textArea}
                 value={reflection}
                 onChangeText={setReflection}
-                placeholder="Write a few words about how you feel..."
+                placeholder={tr(t.checkin.reflectionPlaceholder, language)}
                 placeholderTextColor={Colors.textTertiary}
                 multiline
                 maxLength={500}
@@ -138,7 +145,7 @@ export default function CheckInScreen() {
               testID="submit-checkin"
             >
               <Text style={styles.submitText}>
-                {saving ? 'Saving...' : 'Complete Check-in'}
+                {saving ? tr(t.checkin.saving, language) : tr(t.checkin.completeCheckin, language)}
               </Text>
             </Pressable>
 
@@ -146,7 +153,7 @@ export default function CheckInScreen() {
               <View style={styles.supportNote}>
                 <Ionicons name="heart" size={16} color={Colors.accent} />
                 <Text style={styles.supportNoteText}>
-                  We'll create a support circle and match you with peers who can relate. You're not alone.
+                  {tr(t.checkin.supportNote, language)}
                 </Text>
               </View>
             )}

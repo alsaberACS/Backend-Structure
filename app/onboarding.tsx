@@ -9,15 +9,24 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
+import { useLanguage, tr } from '@/lib/i18n';
+import type { Language } from '@/lib/i18n';
 
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const { createUser } = useApp();
-  const [step, setStep] = useState<'welcome' | 'username'>('welcome');
+  const { language, setLanguage, t, isRTL } = useLanguage();
+  const [step, setStep] = useState<'language' | 'welcome' | 'username'>('language');
   const [username, setUsername] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
+
+  const handleSelectLanguage = (lang: Language) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setLanguage(lang);
+    setStep('welcome');
+  };
 
   const handleContinue = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -27,26 +36,26 @@ export default function OnboardingScreen() {
   const handleCreate = async () => {
     const trimmed = username.trim();
     if (trimmed.length < 3) {
-      setError('Username must be at least 3 characters');
+      setError(tr(t.onboarding.usernameMinChars, language));
       return;
     }
     setError('');
     setLoading(true);
     try {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await createUser(trimmed);
+      await createUser(trimmed, language);
       router.replace('/(tabs)');
     } catch (e) {
-      setError('Something went wrong. Try again.');
+      setError(tr(t.onboarding.somethingWrong, language));
     } finally {
       setLoading(false);
     }
   };
 
-  if (step === 'welcome') {
+  if (step === 'language') {
     return (
       <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-        <View style={styles.heroSection}>
+        <View style={styles.langHero}>
           <LinearGradient
             colors={[Colors.primary + '15', Colors.primaryLight + '08', 'transparent']}
             style={styles.gradient}
@@ -57,35 +66,88 @@ export default function OnboardingScreen() {
             </View>
           </View>
           <Text style={styles.appName}>Sukoon</Text>
-          <Text style={styles.tagline}>Your safe space for support and healing</Text>
+          <Text style={[styles.appName, { fontSize: 28, marginTop: -4 }]}>سكون</Text>
         </View>
 
-        <View style={styles.features}>
-          <View style={styles.featureRow}>
+        <View style={styles.langContent}>
+          <Text style={styles.langTitle}>{tr(t.onboarding.chooseLanguage, language)}</Text>
+          <View style={styles.langRow}>
+            <Pressable
+              onPress={() => handleSelectLanguage('en')}
+              style={({ pressed }) => [
+                styles.langCard,
+                pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
+              ]}
+              testID="lang-en-btn"
+            >
+              <Text style={styles.langCardFlag}>EN</Text>
+              <Text style={styles.langCardLabel}>English</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => handleSelectLanguage('ar')}
+              style={({ pressed }) => [
+                styles.langCard,
+                pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
+              ]}
+              testID="lang-ar-btn"
+            >
+              <Text style={styles.langCardFlag}>ع</Text>
+              <Text style={styles.langCardLabel}>العربية</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={[styles.bottomSection, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 16) }]} />
+      </View>
+    );
+  }
+
+  if (step === 'welcome') {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+        <View style={styles.heroSection}>
+          <LinearGradient
+            colors={[Colors.primary + '15', Colors.primaryLight + '08', 'transparent']}
+            style={styles.gradient}
+          />
+          <Pressable onPress={() => setStep('language')} style={[styles.backBtn, { position: 'absolute', top: 8, [isRTL ? 'right' : 'left']: 16 }]}>
+            <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={24} color={Colors.text} />
+          </Pressable>
+          <View style={styles.logoWrap}>
+            <View style={styles.logoCircle}>
+              <Ionicons name="leaf" size={36} color={Colors.primary} />
+            </View>
+          </View>
+          <Text style={styles.appName}>{tr(t.onboarding.appName, language)}</Text>
+          <Text style={[styles.tagline, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.tagline, language)}</Text>
+        </View>
+
+        <View style={[styles.features, isRTL && { direction: 'rtl' }]}>
+          <View style={[styles.featureRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.featureIcon, { backgroundColor: Colors.mood.hopeful + '18' }]}>
               <Ionicons name="sunny" size={20} color={Colors.mood.hopeful} />
             </View>
             <View style={styles.featureText}>
-              <Text style={styles.featureTitle}>Daily Check-ins</Text>
-              <Text style={styles.featureDesc}>Track your emotional well-being</Text>
+              <Text style={[styles.featureTitle, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.featureDailyCheckins, language)}</Text>
+              <Text style={[styles.featureDesc, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.featureDailyCheckinsDesc, language)}</Text>
             </View>
           </View>
-          <View style={styles.featureRow}>
+          <View style={[styles.featureRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.featureIcon, { backgroundColor: Colors.category.anxiety + '18' }]}>
               <Ionicons name="chatbubbles" size={20} color={Colors.category.anxiety} />
             </View>
             <View style={styles.featureText}>
-              <Text style={styles.featureTitle}>Support Rooms</Text>
-              <Text style={styles.featureDesc}>Connect with others who understand</Text>
+              <Text style={[styles.featureTitle, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.featureSupportRooms, language)}</Text>
+              <Text style={[styles.featureDesc, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.featureSupportRoomsDesc, language)}</Text>
             </View>
           </View>
-          <View style={styles.featureRow}>
+          <View style={[styles.featureRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.featureIcon, { backgroundColor: Colors.accent + '18' }]}>
               <Ionicons name="shield-checkmark" size={20} color={Colors.accent} />
             </View>
             <View style={styles.featureText}>
-              <Text style={styles.featureTitle}>Safe & Anonymous</Text>
-              <Text style={styles.featureDesc}>Moderated spaces with full privacy</Text>
+              <Text style={[styles.featureTitle, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.featureSafeAnonymous, language)}</Text>
+              <Text style={[styles.featureDesc, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.featureSafeAnonymousDesc, language)}</Text>
             </View>
           </View>
         </View>
@@ -99,10 +161,10 @@ export default function OnboardingScreen() {
             ]}
             testID="get-started-btn"
           >
-            <Text style={styles.primaryBtnText}>Get Started</Text>
+            <Text style={styles.primaryBtnText}>{tr(t.onboarding.getStarted, language)}</Text>
           </Pressable>
-          <Text style={styles.disclaimer}>
-            Anonymous by default. No personal info required.
+          <Text style={[styles.disclaimer, isRTL && { textAlign: 'right' }]}>
+            {tr(t.onboarding.disclaimer, language)}
           </Text>
         </View>
       </View>
@@ -113,30 +175,30 @@ export default function OnboardingScreen() {
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <View style={styles.usernameSection}>
         <Pressable onPress={() => setStep('welcome')} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color={Colors.text} />
+          <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={24} color={Colors.text} />
         </Pressable>
 
         <View style={styles.usernameContent}>
-          <Text style={styles.usernameTitle}>Choose a username</Text>
-          <Text style={styles.usernameSubtitle}>
-            This is how others will see you in support rooms. Keep it anonymous.
+          <Text style={[styles.usernameTitle, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.chooseUsername, language)}</Text>
+          <Text style={[styles.usernameSubtitle, isRTL && { textAlign: 'right' }]}>
+            {tr(t.onboarding.usernameHint, language)}
           </Text>
 
           <TextInput
-            style={styles.input}
+            style={[styles.input, isRTL && { textAlign: 'right' }]}
             value={username}
-            onChangeText={(t) => {
-              setUsername(t);
+            onChangeText={(val) => {
+              setUsername(val);
               setError('');
             }}
-            placeholder="e.g. peaceful_soul"
+            placeholder={tr(t.onboarding.usernamePlaceholder, language)}
             placeholderTextColor={Colors.textTertiary}
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={20}
             testID="username-input"
           />
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <Text style={[styles.errorText, isRTL && { textAlign: 'right' }]}>{error}</Text> : null}
         </View>
       </View>
 
@@ -152,7 +214,7 @@ export default function OnboardingScreen() {
           testID="create-account-btn"
         >
           <Text style={styles.primaryBtnText}>
-            {loading ? 'Creating...' : 'Continue'}
+            {loading ? tr(t.onboarding.creating, language) : tr(t.onboarding.continue, language)}
           </Text>
         </Pressable>
       </View>
@@ -164,6 +226,55 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  langHero: {
+    alignItems: 'center',
+    paddingTop: 64,
+    gap: 6,
+  },
+  langContent: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 32,
+    gap: 28,
+  },
+  langTitle: {
+    fontSize: 20,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.textSecondary,
+  },
+  langRow: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  langCard: {
+    flex: 1,
+    backgroundColor: Colors.surface,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    paddingVertical: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  langCardFlag: {
+    fontSize: 28,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.primary,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.primaryMuted,
+    textAlign: 'center',
+    lineHeight: 56,
+    overflow: 'hidden',
+  },
+  langCardLabel: {
+    fontSize: 18,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
   },
   heroSection: {
     alignItems: 'center',

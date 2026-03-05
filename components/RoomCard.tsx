@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import type { Room } from '@/lib/types';
 import { ROOM_CATEGORIES } from '@/lib/types';
+import { useLanguage, tr, type Language } from '@/lib/i18n';
 
 const CATEGORY_COLORS: Record<string, string> = {
   anxiety: Colors.category.anxiety,
@@ -21,11 +22,18 @@ interface RoomCardProps {
   room: Room;
   onPress: () => void;
   hasConsent: boolean;
+  language?: Language;
 }
 
-export function RoomCard({ room, onPress, hasConsent }: RoomCardProps) {
+export function RoomCard({ room, onPress, hasConsent, language: langProp }: RoomCardProps) {
+  const { language: langCtx, t } = useLanguage();
+  const language = langProp ?? langCtx;
+  const isRTL = language === 'ar';
   const catInfo = ROOM_CATEGORIES.find((c) => c.key === room.id);
   const color = CATEGORY_COLORS[room.id] || Colors.primary;
+  const categoryKey = room.id as keyof typeof t.categories;
+  const categoryEntry = t.categories[categoryKey];
+  const displayTitle = categoryEntry ? tr(categoryEntry, language) : room.category;
 
   return (
     <Pressable
@@ -35,6 +43,7 @@ export function RoomCard({ room, onPress, hasConsent }: RoomCardProps) {
       }}
       style={({ pressed }) => [
         styles.card,
+        isRTL && { flexDirection: 'row-reverse' },
         pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
       ]}
       testID={`room-${room.id}`}
@@ -43,17 +52,17 @@ export function RoomCard({ room, onPress, hasConsent }: RoomCardProps) {
         <Ionicons name={catInfo?.icon as any || 'chatbubbles'} size={22} color={color} />
       </View>
       <View style={styles.content}>
-        <Text style={styles.title}>{room.category}</Text>
+        <Text style={styles.title}>{displayTitle}</Text>
         <View style={styles.meta}>
           <View style={styles.metaItem}>
             <Ionicons name="people-outline" size={13} color={Colors.textTertiary} />
             <Text style={styles.metaText}>{room.memberCount}</Text>
           </View>
           <View style={[styles.activeDot, { backgroundColor: Colors.success }]} />
-          <Text style={[styles.metaText, { color: Colors.success }]}>{room.activeNow} active</Text>
+          <Text style={[styles.metaText, { color: Colors.success }]}>{room.activeNow} {tr(t.rooms.active, language)}</Text>
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={Colors.textTertiary} />
+      <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={18} color={Colors.textTertiary} />
     </Pressable>
   );
 }

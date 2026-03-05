@@ -2,12 +2,15 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, Linking, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '@/constants/colors';
+import { useLanguage, tr } from '@/lib/i18n';
 
 interface CrisisBannerProps {
   onDismiss: () => void;
 }
 
 export function CrisisBanner({ onDismiss }: CrisisBannerProps) {
+  const { language, t } = useLanguage();
+
   const handleCall = () => {
     if (Platform.OS !== 'web') {
       Linking.openURL('tel:988');
@@ -19,14 +22,14 @@ export function CrisisBanner({ onDismiss }: CrisisBannerProps) {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Ionicons name="alert-circle" size={20} color={Colors.error} />
-          <Text style={styles.title}>Important Safety Notice</Text>
+          <Text style={styles.title}>{tr(t.crisis.title, language)}</Text>
         </View>
         <Pressable onPress={onDismiss} hitSlop={12}>
           <Ionicons name="close" size={20} color={Colors.textSecondary} />
         </Pressable>
       </View>
       <Text style={styles.body}>
-        This platform is not an emergency service. If you are in immediate danger or considering self-harm, please contact local emergency services or a trusted person.
+        {tr(t.crisis.body, language)}
       </Text>
       {Platform.OS !== 'web' && (
         <Pressable
@@ -37,7 +40,7 @@ export function CrisisBanner({ onDismiss }: CrisisBannerProps) {
           ]}
         >
           <Ionicons name="call" size={16} color={Colors.textInverse} />
-          <Text style={styles.callText}>Crisis Helpline</Text>
+          <Text style={styles.callText}>{tr(t.crisis.helpline, language)}</Text>
         </Pressable>
       )}
     </View>

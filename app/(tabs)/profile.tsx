@@ -10,9 +10,17 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
 import { SUBSCRIPTION_PLANS, BADGES } from '@/lib/types';
+import { useLanguage, tr } from '@/lib/i18n';
+import type { Language } from '@/lib/i18n';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
-function formatHour(h: number): string {
+function formatHour(h: number, isArabic: boolean): string {
+  if (isArabic) {
+    if (h === 0) return '١٢ ص';
+    if (h < 12) return `${h} ص`;
+    if (h === 12) return '١٢ م';
+    return `${h - 12} م`;
+  }
   if (h === 0) return '12 AM';
   if (h < 12) return `${h} AM`;
   if (h === 12) return '12 PM';
@@ -34,6 +42,7 @@ const TIER_COLORS: Record<string, string> = {
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, updateUser, setUser, checkins, reputation, earnedBadges } = useApp();
+  const { language, setLanguage, t } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const [notificationsOn, setNotificationsOn] = useState(user?.optInNotifications ?? true);
   const [quietHoursEnabled, setQuietHoursEnabled] = useState(
@@ -42,7 +51,8 @@ export default function ProfileScreen() {
 
   if (!user) return null;
 
-  const memberSince = new Date(user.createdAt).toLocaleDateString(undefined, {
+  const dateLocale = language === 'ar' ? 'ar-SA' : 'en-US';
+  const memberSince = new Date(user.createdAt).toLocaleDateString(dateLocale, {
     month: 'long', year: 'numeric',
   });
 
@@ -50,6 +60,10 @@ export default function ProfileScreen() {
   const currentPlan = SUBSCRIPTION_PLANS.find(p => p.tier === subscription);
   const tierColor = TIER_COLORS[subscription] || Colors.success;
   const tierIcon = TIER_ICONS[subscription] || 'leaf-outline';
+
+  const planName = language === 'ar' ? (currentPlan?.nameAr || 'مجاني') : (currentPlan?.name || 'Free');
+  const planPrice = language === 'ar' ? (currentPlan?.priceAr || 'مجاني') : (currentPlan?.price || '$0/mo');
+  const planFeatures = language === 'ar' ? (currentPlan?.featuresAr || []) : (currentPlan?.features || []);
 
   const handleToggleNotifications = (value: boolean) => {
     setNotificationsOn(value);
@@ -77,6 +91,12 @@ export default function ProfileScreen() {
     updateUser({ quietHoursEnd: h });
   };
 
+  const handleLanguageChange = (lang: Language) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setLanguage(lang);
+    updateUser({ language: lang });
+  };
+
   const handleDeleteAccount = () => {
     const doDelete = async () => {
       router.replace('/onboarding');
@@ -87,16 +107,16 @@ export default function ProfileScreen() {
     };
 
     if (Platform.OS === 'web') {
-      if (confirm('Delete your account permanently? This cannot be undone.')) {
+      if (confirm(tr(t.profile.deleteConfirmMsg, language))) {
         doDelete();
       }
     } else {
       Alert.alert(
-        'Delete Account',
-        'This will permanently delete all your data. This cannot be undone.',
+        tr(t.profile.deleteConfirmTitle, language),
+        tr(t.profile.deleteConfirmMsg, language),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Delete', style: 'destructive', onPress: doDelete },
+          { text: tr(t.common.cancel, language), style: 'cancel' },
+          { text: tr(t.profile.deleteBtn, language), style: 'destructive', onPress: doDelete },
         ]
       );
     }
@@ -114,9 +134,9 @@ export default function ProfileScreen() {
     if (Platform.OS === 'web') {
       doLogout();
     } else {
-      Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign Out', onPress: doLogout },
+      Alert.alert(tr(t.profile.signOutConfirmTitle, language), tr(t.profile.signOutConfirmMsg, language), [
+        { text: tr(t.common.cancel, language), style: 'cancel' },
+        { text: tr(t.profile.signOut, language), onPress: doLogout },
       ]);
     }
   };
@@ -132,13 +152,13 @@ export default function ProfileScreen() {
             <Text style={styles.avatarLargeText}>{user.username.charAt(0).toUpperCase()}</Text>
           </View>
           <Text style={styles.profileName}>{user.username}</Text>
-          <Text style={styles.profileMeta}>Member since {memberSince}</Text>
+          <Text style={styles.profileMeta}>{tr(t.profile.memberSince, language)} {memberSince}</Text>
         </View>
 
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <Text style={styles.statNumber}>{checkins.length}</Text>
-            <Text style={styles.statLabel}>Check-ins</Text>
+            <Text style={styles.statLabel}>{tr(t.profile.checkins, language)}</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statCard}>
@@ -147,26 +167,28 @@ export default function ProfileScreen() {
                 ? Math.ceil((Date.now() - checkins[checkins.length - 1].createdAt) / 86400000)
                 : 0}
             </Text>
-            <Text style={styles.statLabel}>Days Active</Text>
+            <Text style={styles.statLabel}>{tr(t.profile.daysActive, language)}</Text>
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Reputation</Text>
+          <Text style={styles.sectionTitle}>{tr(t.profile.reputation, language)}</Text>
           <View style={styles.reputationCard}>
             <View style={styles.reputationHeader}>
               <Ionicons name="star" size={20} color={Colors.accent} />
               <Text style={styles.reputationScore}>{reputation[user.id] || 0}</Text>
-              <Text style={styles.reputationLabel}>helpful tags received</Text>
+              <Text style={styles.reputationLabel}>{tr(t.profile.helpfulTagsReceived, language)}</Text>
             </View>
             {BADGES.map((badge) => {
               const isEarned = earnedBadges.includes(badge.key);
+              const badgeName = tr(t.badges[badge.key], language);
+              const badgeDesc = tr(t.badges[(badge.key + 'Desc') as keyof typeof t.badges], language);
               return (
                 <View key={badge.key} style={[styles.badgeRow, !isEarned && styles.badgeRowLocked]}>
                   <Text style={styles.badgeRowEmoji}>{badge.emoji}</Text>
                   <View style={styles.badgeRowInfo}>
-                    <Text style={[styles.badgeRowName, !isEarned && styles.badgeRowNameLocked]}>{badge.label}</Text>
-                    <Text style={styles.badgeRowDesc}>{badge.description}</Text>
+                    <Text style={[styles.badgeRowName, !isEarned && styles.badgeRowNameLocked]}>{badgeName}</Text>
+                    <Text style={styles.badgeRowDesc}>{badgeDesc}</Text>
                   </View>
                   {isEarned ? (
                     <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
@@ -180,7 +202,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Subscription</Text>
+          <Text style={styles.sectionTitle}>{tr(t.profile.subscription, language)}</Text>
           <Pressable
             onPress={() => router.push('/plans')}
             style={({ pressed }) => [styles.planCard, pressed && { opacity: 0.9 }]}
@@ -189,19 +211,19 @@ export default function ProfileScreen() {
               <Ionicons name={tierIcon as any} size={24} color={tierColor} />
             </View>
             <View style={styles.planInfo}>
-              <Text style={styles.planName}>{currentPlan?.name || 'Free'}</Text>
-              <Text style={styles.planPrice}>{currentPlan?.price || '$0/mo'}</Text>
+              <Text style={styles.planName}>{planName}</Text>
+              <Text style={styles.planPrice}>{planPrice}</Text>
             </View>
             <View style={[styles.planChangeBadge, { backgroundColor: tierColor + '18' }]}>
               <Text style={[styles.planChangeText, { color: tierColor }]}>
-                {subscription === 'free' ? 'Upgrade' : 'Manage'}
+                {subscription === 'free' ? tr(t.profile.upgradeBtn, language) : tr(t.profile.manageBtn, language)}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
           </Pressable>
 
           <View style={styles.planFeatures}>
-            {currentPlan?.features.map((feature, idx) => (
+            {planFeatures.map((feature, idx) => (
               <View key={idx} style={styles.planFeatureRow}>
                 <Ionicons name="checkmark" size={16} color={tierColor} />
                 <Text style={styles.planFeatureText}>{feature}</Text>
@@ -211,14 +233,14 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Notifications</Text>
+          <Text style={styles.sectionTitle}>{tr(t.profile.notifications, language)}</Text>
 
           <View style={styles.settingRow}>
             <View style={styles.settingLeft}>
               <Ionicons name="notifications-outline" size={20} color={Colors.text} />
               <View>
-                <Text style={styles.settingLabel}>Support Notifications</Text>
-                <Text style={styles.settingHint}>Get notified when someone needs support</Text>
+                <Text style={styles.settingLabel}>{tr(t.profile.supportNotifications, language)}</Text>
+                <Text style={styles.settingHint}>{tr(t.profile.supportNotificationsHint, language)}</Text>
               </View>
             </View>
             <Switch
@@ -233,8 +255,8 @@ export default function ProfileScreen() {
             <View style={styles.settingLeft}>
               <Ionicons name="moon-outline" size={20} color={Colors.text} />
               <View>
-                <Text style={styles.settingLabel}>Quiet Hours</Text>
-                <Text style={styles.settingHint}>Pause notifications during set hours</Text>
+                <Text style={styles.settingLabel}>{tr(t.profile.quietHours, language)}</Text>
+                <Text style={styles.settingHint}>{tr(t.profile.quietHoursHint, language)}</Text>
               </View>
             </View>
             <Switch
@@ -248,7 +270,7 @@ export default function ProfileScreen() {
           {quietHoursEnabled && (
             <View style={styles.quietHoursDetail}>
               <View style={styles.quietTimeRow}>
-                <Text style={styles.quietTimeLabel}>From</Text>
+                <Text style={styles.quietTimeLabel}>{tr(t.profile.from, language)}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hourScroll}>
                   {HOURS.map((h) => (
                     <Pressable
@@ -262,13 +284,13 @@ export default function ProfileScreen() {
                       <Text style={[
                         styles.hourChipText,
                         user.quietHoursStart === h && styles.hourChipTextActive,
-                      ]}>{formatHour(h)}</Text>
+                      ]}>{formatHour(h, language === 'ar')}</Text>
                     </Pressable>
                   ))}
                 </ScrollView>
               </View>
               <View style={styles.quietTimeRow}>
-                <Text style={styles.quietTimeLabel}>Until</Text>
+                <Text style={styles.quietTimeLabel}>{tr(t.profile.until, language)}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hourScroll}>
                   {HOURS.map((h) => (
                     <Pressable
@@ -282,7 +304,7 @@ export default function ProfileScreen() {
                       <Text style={[
                         styles.hourChipText,
                         user.quietHoursEnd === h && styles.hourChipTextActive,
-                      ]}>{formatHour(h)}</Text>
+                      ]}>{formatHour(h, language === 'ar')}</Text>
                     </Pressable>
                   ))}
                 </ScrollView>
@@ -292,13 +314,43 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Account</Text>
+          <Text style={styles.sectionTitle}>{tr(t.profile.language, language)}</Text>
+          <View style={styles.langRow}>
+            <Pressable
+              onPress={() => handleLanguageChange('en')}
+              style={[
+                styles.langButton,
+                language === 'en' && styles.langButtonActive,
+              ]}
+            >
+              <Text style={[
+                styles.langButtonText,
+                language === 'en' && styles.langButtonTextActive,
+              ]}>English</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => handleLanguageChange('ar')}
+              style={[
+                styles.langButton,
+                language === 'ar' && styles.langButtonActive,
+              ]}
+            >
+              <Text style={[
+                styles.langButtonText,
+                language === 'ar' && styles.langButtonTextActive,
+              ]}>{'\u0627\u0644\u0639\u0631\u0628\u064A\u0629'}</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{tr(t.profile.account, language)}</Text>
           <Pressable
             onPress={handleLogout}
             style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.8 }]}
           >
             <Ionicons name="log-out-outline" size={20} color={Colors.text} />
-            <Text style={styles.menuLabel}>Sign Out</Text>
+            <Text style={styles.menuLabel}>{tr(t.profile.signOut, language)}</Text>
             <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
           </Pressable>
 
@@ -307,7 +359,7 @@ export default function ProfileScreen() {
             style={({ pressed }) => [styles.menuItem, styles.dangerItem, pressed && { opacity: 0.8 }]}
           >
             <Ionicons name="trash-outline" size={20} color={Colors.error} />
-            <Text style={[styles.menuLabel, { color: Colors.error }]}>Delete Account</Text>
+            <Text style={[styles.menuLabel, { color: Colors.error }]}>{tr(t.profile.deleteAccount, language)}</Text>
             <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
           </Pressable>
         </View>
@@ -590,5 +642,31 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Inter_500Medium',
     color: Colors.text,
+  },
+  langRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  langButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  langButtonActive: {
+    backgroundColor: Colors.primaryMuted,
+    borderColor: Colors.primary,
+  },
+  langButtonText: {
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.textSecondary,
+  },
+  langButtonTextActive: {
+    color: Colors.primary,
   },
 });

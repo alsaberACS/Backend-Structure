@@ -10,6 +10,7 @@ import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
 import { SUBSCRIPTION_PLANS } from '@/lib/types';
 import type { SubscriptionTier } from '@/lib/types';
+import { useLanguage, tr } from '@/lib/i18n';
 
 const TIER_ICONS: Record<SubscriptionTier, string> = {
   free: 'leaf-outline',
@@ -26,15 +27,17 @@ const TIER_COLORS: Record<SubscriptionTier, string> = {
 export default function PlansScreen() {
   const insets = useSafeAreaInsets();
   const { user, updateSubscription } = useApp();
+  const { language, t, isRTL } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
   const handleSelectPlan = (tier: SubscriptionTier) => {
     if (tier === user?.subscription) return;
 
-    const planName = tier.charAt(0).toUpperCase() + tier.slice(1);
+    const planInfo = SUBSCRIPTION_PLANS.find(p => p.tier === tier);
+    const planName = language === 'ar' ? (planInfo?.nameAr || tier) : (planInfo?.name || tier);
     const msg = tier === 'free'
-      ? 'Switch to the Free plan? Some features will be limited.'
-      : `Subscribe to the ${planName} plan?`;
+      ? tr(t.plans.switchToFreeConfirm, language)
+      : `${tr(t.plans.subscribeConfirm, language)} ${planName} ${tr(t.plans.planSuffix, language)}`;
 
     const doSwitch = () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -45,9 +48,9 @@ export default function PlansScreen() {
     if (Platform.OS === 'web') {
       if (confirm(msg)) doSwitch();
     } else {
-      Alert.alert('Change Plan', msg, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Confirm', onPress: doSwitch },
+      Alert.alert(tr(t.plans.changePlan, language), msg, [
+        { text: tr(t.common.cancel, language), style: 'cancel' },
+        { text: tr(t.plans.confirm, language), onPress: doSwitch },
       ]);
     }
   };
@@ -56,9 +59,9 @@ export default function PlansScreen() {
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <Ionicons name="arrow-back" size={24} color={Colors.text} />
+          <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={24} color={Colors.text} />
         </Pressable>
-        <Text style={styles.headerTitle}>Subscription Plans</Text>
+        <Text style={styles.headerTitle}>{tr(t.plans.title, language)}</Text>
         <View style={{ width: 36 }} />
       </View>
 
@@ -67,13 +70,16 @@ export default function PlansScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 20) }]}
       >
         <Text style={styles.intro}>
-          Choose the plan that fits your needs. All plans include community support and safety features.
+          {tr(t.plans.intro, language)}
         </Text>
 
         {SUBSCRIPTION_PLANS.map((plan) => {
           const isCurrent = user?.subscription === plan.tier;
           const tierColor = TIER_COLORS[plan.tier];
           const tierIcon = TIER_ICONS[plan.tier];
+          const displayName = language === 'ar' ? plan.nameAr : plan.name;
+          const displayPrice = language === 'ar' ? plan.priceAr : plan.price;
+          const displayFeatures = language === 'ar' ? plan.featuresAr : plan.features;
 
           return (
             <View
@@ -85,7 +91,7 @@ export default function PlansScreen() {
             >
               {isCurrent && (
                 <View style={[styles.currentBadge, { backgroundColor: tierColor }]}>
-                  <Text style={styles.currentBadgeText}>Current Plan</Text>
+                  <Text style={styles.currentBadgeText}>{tr(t.plans.currentPlan, language)}</Text>
                 </View>
               )}
 
@@ -94,13 +100,13 @@ export default function PlansScreen() {
                   <Ionicons name={tierIcon as any} size={24} color={tierColor} />
                 </View>
                 <View style={styles.planNameCol}>
-                  <Text style={styles.planName}>{plan.name}</Text>
-                  <Text style={[styles.planPrice, { color: tierColor }]}>{plan.price}</Text>
+                  <Text style={styles.planName}>{displayName}</Text>
+                  <Text style={[styles.planPrice, { color: tierColor }]}>{displayPrice}</Text>
                 </View>
               </View>
 
               <View style={styles.featureList}>
-                {plan.features.map((feature, idx) => (
+                {displayFeatures.map((feature, idx) => (
                   <View key={idx} style={styles.featureRow}>
                     <Ionicons name="checkmark-circle" size={18} color={tierColor} />
                     <Text style={styles.featureText}>{feature}</Text>
@@ -118,7 +124,7 @@ export default function PlansScreen() {
                   ]}
                 >
                   <Text style={styles.selectBtnText}>
-                    {plan.tier === 'free' ? 'Switch to Free' : `Subscribe to ${plan.name}`}
+                    {plan.tier === 'free' ? tr(t.plans.switchToFree, language) : `${tr(t.plans.subscribeTo, language)} ${displayName}`}
                   </Text>
                 </Pressable>
               )}
@@ -129,7 +135,7 @@ export default function PlansScreen() {
         <View style={styles.noteCard}>
           <Ionicons name="information-circle-outline" size={20} color={Colors.textSecondary} />
           <Text style={styles.noteText}>
-            All subscriptions can be cancelled anytime. Payment is processed securely. Free plan users can still access group rooms and daily check-ins.
+            {tr(t.plans.note, language)}
           </Text>
         </View>
       </ScrollView>

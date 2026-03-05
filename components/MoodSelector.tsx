@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import type { MoodType } from '@/lib/types';
 import { MOODS } from '@/lib/types';
+import { useLanguage } from '@/lib/i18n';
 
 interface MoodSelectorProps {
   selected: MoodType | null;
@@ -11,6 +12,8 @@ interface MoodSelectorProps {
 }
 
 export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
+  const { language } = useLanguage();
+
   const handleSelect = (mood: MoodType) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onSelect(mood);
@@ -21,6 +24,7 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
       <View style={styles.row}>
         {MOODS.slice(0, 4).map((mood) => {
           const isSelected = selected === mood.key;
+          const moodLabel = language === 'ar' ? mood.labelAr : mood.label;
           return (
             <Pressable
               key={mood.key}
@@ -36,7 +40,7 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
                 <Text style={styles.emoji}>{mood.emoji}</Text>
               </View>
               <Text style={[styles.moodLabel, isSelected && { color: mood.color, fontFamily: 'Inter_600SemiBold' }]}>
-                {mood.label}
+                {moodLabel}
               </Text>
             </Pressable>
           );
@@ -45,6 +49,7 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
       <View style={styles.row}>
         {MOODS.slice(4).map((mood) => {
           const isSelected = selected === mood.key;
+          const moodLabel = language === 'ar' ? mood.labelAr : mood.label;
           return (
             <Pressable
               key={mood.key}
@@ -60,7 +65,7 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
                 <Text style={styles.emoji}>{mood.emoji}</Text>
               </View>
               <Text style={[styles.moodLabel, isSelected && { color: mood.color, fontFamily: 'Inter_600SemiBold' }]}>
-                {mood.label}
+                {moodLabel}
               </Text>
             </Pressable>
           );

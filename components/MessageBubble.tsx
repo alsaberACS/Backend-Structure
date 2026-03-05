@@ -1,17 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '@/constants/colors';
 import type { Message, BadgeKey } from '@/lib/types';
-import { BADGES } from '@/lib/types';
+import { BADGES, REACTION_EMOJIS } from '@/lib/types';
+import { useLanguage, tr } from '@/lib/i18n';
 
 interface MessageBubbleProps {
   message: Message;
   isOwn: boolean;
   onLongPress?: () => void;
   onMarkHelpful?: () => void;
+  onReaction?: (emoji: string) => void;
   senderBadge?: BadgeKey | null;
   alreadyMarkedHelpful?: boolean;
+  currentUserId?: string;
 }
 
 function getBadgeDisplay(badgeKey: BadgeKey | null | undefined) {
@@ -20,7 +23,53 @@ function getBadgeDisplay(badgeKey: BadgeKey | null | undefined) {
   return badge || null;
 }
 
-export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, senderBadge, alreadyMarkedHelpful }: MessageBubbleProps) {
+function ReactionBar({ message, currentUserId, onReaction }: { message: Message; currentUserId?: string; onReaction?: (emoji: string) => void }) {
+  const reactions = message.reactions || {};
+  const entries = Object.entries(reactions).filter(([, users]) => users.length > 0);
+  if (entries.length === 0) return null;
+
+  return (
+    <View style={styles.reactionDisplay}>
+      {entries.map(([emoji, users]) => {
+        const hasReacted = currentUserId ? users.includes(currentUserId) : false;
+        return (
+          <Pressable
+            key={emoji}
+            onPress={() => onReaction?.(emoji)}
+            style={[styles.reactionChip, hasReacted && styles.reactionChipActive]}
+          >
+            <Text style={styles.reactionEmoji}>{emoji}</Text>
+            <Text style={[styles.reactionCount, hasReacted && styles.reactionCountActive]}>{users.length}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function ReactionPicker({ onSelect, onClose }: { onSelect: (emoji: string) => void; onClose: () => void }) {
+  return (
+    <View style={styles.reactionPicker}>
+      {REACTION_EMOJIS.map((r) => (
+        <Pressable
+          key={r.key}
+          onPress={() => {
+            onSelect(r.emoji);
+            onClose();
+          }}
+          style={({ pressed }) => [styles.reactionPickerItem, pressed && { transform: [{ scale: 1.3 }] }]}
+        >
+          <Text style={styles.reactionPickerEmoji}>{r.emoji}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, onReaction, senderBadge, alreadyMarkedHelpful, currentUserId }: MessageBubbleProps) {
+  const [showPicker, setShowPicker] = useState(false);
+  const { language, t } = useLanguage();
+
   if (message.hidden) return null;
 
   if (message.isSystem) {
@@ -37,10 +86,20 @@ export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, send
   const isTherapist = message.senderId === 'therapist_default';
   const showHelpfulBtn = !isOwn && !message.isSystem && !isTherapist && onMarkHelpful;
   const helpfulCount = message.helpfulCount || 0;
+  const canReact = !message.isSystem && onReaction;
+
+  const badgeLabel = badge ? tr(t.badges[badge.key as keyof typeof t.badges], language) : null;
+
+  const handleTap = () => {
+    if (canReact) {
+      setShowPicker((prev) => !prev);
+    }
+  };
 
   return (
     <View>
       <Pressable
+        onPress={handleTap}
         onLongPress={onLongPress}
         style={[
           styles.container,
@@ -63,7 +122,7 @@ export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, send
               {badge && (
                 <View style={styles.badgeInline}>
                   <Text style={styles.badgeEmoji}>{badge.emoji}</Text>
-                  <Text style={styles.badgeLabel}>{badge.label}</Text>
+                  <Text style={styles.badgeLabel}>{badgeLabel}</Text>
                 </View>
               )}
             </View>
@@ -81,11 +140,23 @@ export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, send
           {message.flagged && (
             <View style={styles.flagBadge}>
               <Ionicons name="warning" size={10} color={Colors.warning} />
-              <Text style={styles.flagText}>Under review</Text>
+              <Text style={styles.flagText}>{tr(t.message.underReview, language)}</Text>
             </View>
           )}
         </View>
       </Pressable>
+
+      {showPicker && canReact && (
+        <View style={[styles.pickerRow, isOwn ? styles.pickerRowOwn : styles.pickerRowOther]}>
+          <ReactionPicker
+            onSelect={(emoji) => onReaction(emoji)}
+            onClose={() => setShowPicker(false)}
+          />
+        </View>
+      )}
+
+      <ReactionBar message={message} currentUserId={currentUserId} onReaction={onReaction} />
+
       {showHelpfulBtn && (
         <View style={styles.helpfulRow}>
           <Pressable
@@ -106,7 +177,7 @@ export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, send
               styles.helpfulBtnText,
               alreadyMarkedHelpful && { color: Colors.accent },
             ]}>
-              {alreadyMarkedHelpful ? 'Helpful' : 'Helpful'}
+              {tr(t.message.helpful, language)}
             </Text>
           </Pressable>
         </View>
@@ -272,5 +343,74 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     color: Colors.textTertiary,
     textAlign: 'center',
+  },
+  pickerRow: {
+    paddingHorizontal: 16,
+    marginBottom: 4,
+  },
+  pickerRowOwn: {
+    alignItems: 'flex-end',
+  },
+  pickerRowOther: {
+    paddingLeft: 54,
+    alignItems: 'flex-start',
+  },
+  reactionPicker: {
+    flexDirection: 'row',
+    backgroundColor: Colors.surface,
+    borderRadius: 24,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  reactionPickerItem: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+  },
+  reactionPickerEmoji: {
+    fontSize: 20,
+  },
+  reactionDisplay: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 54,
+    gap: 4,
+    marginBottom: 4,
+  },
+  reactionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  reactionChipActive: {
+    backgroundColor: Colors.primaryMuted,
+    borderColor: Colors.primary,
+  },
+  reactionEmoji: {
+    fontSize: 14,
+  },
+  reactionCount: {
+    fontSize: 11,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.textSecondary,
+  },
+  reactionCountActive: {
+    color: Colors.primary,
   },
 });

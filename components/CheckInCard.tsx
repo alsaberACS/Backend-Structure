@@ -4,24 +4,28 @@ import { Ionicons } from '@expo/vector-icons';
 import Colors from '@/constants/colors';
 import type { CheckIn } from '@/lib/types';
 import { MOODS } from '@/lib/types';
+import { useLanguage } from '@/lib/i18n';
 
 interface CheckInCardProps {
   checkin: CheckIn;
 }
 
 export function CheckInCard({ checkin }: CheckInCardProps) {
+  const { language } = useLanguage();
   const moodInfo = MOODS.find((m) => m.key === checkin.mood);
   const moodColor = moodInfo?.color || Colors.primary;
+  const moodLabel = language === 'ar' ? moodInfo?.labelAr : moodInfo?.label;
   const date = new Date(checkin.createdAt);
-  const dateStr = date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const locale = language === 'ar' ? 'ar' : undefined;
+  const dateStr = date.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' });
+  const timeStr = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
   return (
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={[styles.moodBadge, { backgroundColor: moodColor + '18' }]}>
           <Text style={styles.moodEmoji}>{moodInfo?.emoji || '\u{1F636}'}</Text>
-          <Text style={[styles.moodText, { color: moodColor }]}>{moodInfo?.label || checkin.mood}</Text>
+          <Text style={[styles.moodText, { color: moodColor }]}>{moodLabel || checkin.mood}</Text>
         </View>
         <Text style={styles.dateText}>{dateStr}</Text>
       </View>

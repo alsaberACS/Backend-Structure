@@ -10,10 +10,12 @@ import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
 import { RoomCard } from '@/components/RoomCard';
 import { ConsentSheet } from '@/components/ConsentSheet';
+import { useLanguage, tr } from '@/lib/i18n';
 
 export default function RoomsScreen() {
   const insets = useSafeAreaInsets();
   const { rooms, consents, giveConsent, user } = useApp();
+  const { language, t } = useLanguage();
   const [consentRoom, setConsentRoom] = useState<string | null>(null);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
@@ -41,8 +43,8 @@ export default function RoomsScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Support Rooms</Text>
-        <Text style={styles.subtitle}>Safe spaces to share and connect</Text>
+        <Text style={styles.title}>{tr(t.rooms.title, language)}</Text>
+        <Text style={styles.subtitle}>{tr(t.rooms.subtitle, language)}</Text>
       </View>
 
       <ScrollView
@@ -57,6 +59,7 @@ export default function RoomsScreen() {
               room={room}
               hasConsent={consents.includes(room.id)}
               onPress={() => handleRoomPress(room.id)}
+              language={language}
             />
           ))}
         </View>
@@ -64,7 +67,7 @@ export default function RoomsScreen() {
         <View style={styles.infoCard}>
           <Ionicons name="shield-checkmark-outline" size={20} color={Colors.primary} />
           <Text style={styles.infoText}>
-            All rooms are moderated for safety. Please follow community guidelines.
+            {tr(t.rooms.moderatedInfo, language)}
           </Text>
         </View>
       </ScrollView>

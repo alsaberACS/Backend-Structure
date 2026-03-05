@@ -3,14 +3,14 @@ import * as Crypto from 'expo-crypto';
 import { getData, setData, KEYS } from '@/lib/storage';
 import type {
   User, CheckIn, Room, Message, AppNotification, MoodType,
-  SupportRequest, TherapistQueueItem, Report, SubscriptionTier, BadgeKey,
+  SupportRequest, TherapistQueueItem, Report, SubscriptionTier, BadgeKey, StreakData,
 } from '@/lib/types';
-import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS, PREMIUM_THREAD_TTL_HOURS, THERAPIST_MESSAGE_LIMITS, BADGES } from '@/lib/types';
+import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS, PREMIUM_THREAD_TTL_HOURS, THERAPIST_MESSAGE_LIMITS, BADGES, STREAK_MILESTONES } from '@/lib/types';
 
 interface AppContextValue {
   user: User | null;
   setUser: (u: User | null) => void;
-  createUser: (username: string) => Promise<User>;
+  createUser: (username: string, language?: 'en' | 'ar') => Promise<User>;
   updateUser: (updates: Partial<User>) => Promise<void>;
   updateSubscription: (tier: SubscriptionTier) => Promise<void>;
   checkins: CheckIn[];
@@ -38,6 +38,8 @@ interface AppContextValue {
   reputation: Record<string, number>;
   earnedBadges: BadgeKey[];
   markMessageHelpful: (messageId: string, roomId: string) => void;
+  addReaction: (messageId: string, roomId: string, emoji: string) => void;
+  streakData: StreakData;
   isLoading: boolean;
 }
 
@@ -218,6 +220,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [therapistQueue, setTherapistQueue] = useState<TherapistQueueItem[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
   const [reputation, setReputation] = useState<Record<string, number>>({});
+  const [streakData, setStreakData] = useState<StreakData>({ currentStreak: 0, longestStreak: 0, lastCheckinDate: null });
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -226,7 +229,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   async function loadData() {
     try {
-      const [u, c, n, con, bl, sr, tq, rep] = await Promise.all([
+      const [u, c, n, con, bl, sr, tq, rep, streak] = await Promise.all([
         getData<User>(KEYS.USER),
         getData<CheckIn[]>(KEYS.CHECKINS),
         getData<AppNotification[]>(KEYS.NOTIFICATIONS),
@@ -235,10 +238,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         getData<SupportRequest[]>(KEYS.SUPPORT_REQUESTS),
         getData<TherapistQueueItem[]>(KEYS.THERAPIST_QUEUE),
         getData<Record<string, number>>(KEYS.REPUTATION),
+        getData<StreakData>(KEYS.STREAK),
       ]);
 
       if (u) {
         if (!u.subscription) u.subscription = 'free';
+        if (!u.language) u.language = 'en';
         setUserState(u);
       }
       if (c) setCheckins(c);
@@ -247,6 +252,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (sr) setSupportRequests(sr);
       if (tq) setTherapistQueue(tq);
       if (rep) setReputation(rep);
+      if (streak) setStreakData(streak);
 
       const generatedRooms = generateRooms();
       setRooms(generatedRooms);
@@ -285,13 +291,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setUserState(updated);
     await setData(KEYS.USER, updated);
 
+    const uLang = user.language || 'en';
+    const tierName = tier.charAt(0).toUpperCase() + tier.slice(1);
     const notif: AppNotification = {
       id: generateId(),
       userId: user.id,
-      title: tier === 'free' ? 'Plan updated' : `Upgraded to ${tier.charAt(0).toUpperCase() + tier.slice(1)}`,
+      title: tier === 'free'
+        ? (uLang === 'ar' ? 'تم تحديث الخطة' : 'Plan updated')
+        : (uLang === 'ar' ? `تمت الترقية إلى ${tierName}` : `Upgraded to ${tierName}`),
       body: tier === 'free'
-        ? 'You are now on the Free plan.'
-        : `Welcome to the ${tier.charAt(0).toUpperCase() + tier.slice(1)} plan. Enjoy your new features!`,
+        ? (uLang === 'ar' ? 'أنت الآن على الخطة المجانية.' : 'You are now on the Free plan.')
+        : (uLang === 'ar' ? `مرحباً بك في خطة ${tierName}. استمتع بالمميزات الجديدة!` : `Welcome to the ${tierName} plan. Enjoy your new features!`),
       createdAt: Date.now(),
       read: false,
     };
@@ -300,10 +310,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await setData(KEYS.NOTIFICATIONS, updatedNotifs);
   }, [user, notifications]);
 
-  const createUser = useCallback(async (username: string): Promise<User> => {
+  const createUser = useCallback(async (username: string, language: 'en' | 'ar' = 'en'): Promise<User> => {
     const newUser: User = {
       id: generateId(),
       username,
+      language,
       optInNotifications: true,
       quietHoursStart: null,
       quietHoursEnd: null,
@@ -316,6 +327,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addCheckin = useCallback(async (mood: MoodType, topic: string, intensity: number, reflection: string): Promise<CheckIn> => {
+    const today = getDayKey();
     const checkin: CheckIn = {
       id: generateId(),
       userId: user?.id || '',
@@ -324,13 +336,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
       intensity,
       reflection,
       createdAt: Date.now(),
-      dayKey: getDayKey(),
+      dayKey: today,
     };
     const updated = [checkin, ...checkins];
     setCheckins(updated);
     await setData(KEYS.CHECKINS, updated);
 
-    const engagementMessages = [
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+
+    let newStreak: number;
+    if (streakData.lastCheckinDate === today) {
+      newStreak = streakData.currentStreak;
+    } else if (streakData.lastCheckinDate === yesterdayKey) {
+      newStreak = streakData.currentStreak + 1;
+    } else {
+      newStreak = 1;
+    }
+    const newLongest = Math.max(newStreak, streakData.longestStreak);
+    const updatedStreak: StreakData = {
+      currentStreak: newStreak,
+      longestStreak: newLongest,
+      lastCheckinDate: today,
+    };
+    setStreakData(updatedStreak);
+    await setData(KEYS.STREAK, updatedStreak);
+
+    if (STREAK_MILESTONES.includes(newStreak) && streakData.lastCheckinDate !== today) {
+      const lang = user?.language || 'en';
+      const milestoneNotif: AppNotification = {
+        id: generateId(),
+        userId: user?.id || '',
+        title: lang === 'ar' ? `${newStreak} يوم متتالي!` : `${newStreak}-day streak!`,
+        body: lang === 'ar'
+          ? `لقد سجلت ${newStreak} أيام متتالية. استمر، ثباتك ملهم!`
+          : `You've checked in ${newStreak} days in a row. Keep going, your consistency is inspiring!`,
+        createdAt: Date.now(),
+        read: false,
+      };
+      setNotifications((prev) => {
+        const n = [milestoneNotif, ...prev];
+        setData(KEYS.NOTIFICATIONS, n);
+        return n;
+      });
+    }
+
+    const engLang = user?.language || 'en';
+    const engagementMessages = engLang === 'ar' ? [
+      { title: 'آخرون يشعرون بنفس الشعور', body: `أشخاص في غرفة ${topic || 'الدعم'} يشاركون الآن. كلماتك قد تساعد شخصاً ما.`, delay: 3000 },
+      { title: 'دعمك مهم', body: 'شخص في المجتمع يحتاج تشجيعاً اليوم. انضم لغرفة وشارك كلمة طيبة.', delay: 15000 },
+    ] : [
       { title: 'Others feel this way too', body: `People in the ${topic || 'support'} room are sharing right now. Your words could help someone.`, delay: 3000 },
       { title: 'Your support matters', body: 'Someone in the community could use encouragement today. Join a room and share a kind word.', delay: 15000 },
     ];
@@ -354,7 +410,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, msg.delay);
 
     return checkin;
-  }, [user, checkins]);
+  }, [user, checkins, streakData]);
 
   const todayCheckin = useMemo(() => {
     const today = getDayKey();
@@ -668,6 +724,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, [user, messages, reputation]);
 
+  const addReaction = useCallback((messageId: string, roomId: string, emoji: string) => {
+    if (!user) return;
+    setMessages((prev) => {
+      const roomMsgs = prev[roomId] || [];
+      const updated = {
+        ...prev,
+        [roomId]: roomMsgs.map((m) => {
+          if (m.id !== messageId) return m;
+          const reactions = { ...(m.reactions || {}) };
+          const users = reactions[emoji] || [];
+          if (users.includes(user.id)) {
+            reactions[emoji] = users.filter((uid) => uid !== user.id);
+            if (reactions[emoji].length === 0) delete reactions[emoji];
+          } else {
+            reactions[emoji] = [...users, user.id];
+          }
+          return { ...m, reactions };
+        }),
+      };
+      setData(KEYS.MESSAGES, updated);
+      return updated;
+    });
+  }, [user]);
+
   const reportContent = useCallback(async (
     targetUserId?: string, messageId?: string, roomId?: string, reason?: string
   ) => {
@@ -727,6 +807,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     reputation,
     earnedBadges,
     markMessageHelpful,
+    addReaction,
+    streakData,
     isLoading,
   }), [
     user, setUser, createUser, updateUser, updateSubscription, checkins, addCheckin, todayCheckin,
@@ -734,7 +816,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     markNotificationRead, markAllRead, consents, giveConsent,
     blockedUsers, blockUser, supportRequests, requestSupport,
     therapistQueue, requestTherapist, canMessageTherapist, therapistMessagesUsed,
-    reports, reportContent, reputation, earnedBadges, markMessageHelpful, isLoading,
+    reports, reportContent, reputation, earnedBadges, markMessageHelpful, addReaction, streakData, isLoading,
   ]);
 
   return (

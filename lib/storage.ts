@@ -11,6 +11,7 @@ const KEYS = {
   SUPPORT_REQUESTS: '@sukoon_support_requests',
   THERAPIST_QUEUE: '@sukoon_therapist_queue',
   REPUTATION: '@sukoon_reputation',
+  STREAK: '@sukoon_streak',
 };
 
 export async function getData<T>(key: string): Promise<T | null> {

@@ -7,27 +7,29 @@ import { Platform, StyleSheet, useColorScheme, View } from "react-native";
 import React from "react";
 import { useApp } from "@/contexts/AppContext";
 import Colors from "@/constants/colors";
+import { useLanguage, tr } from "@/lib/i18n";
 
 function NativeTabLayout() {
   const { unreadCount } = useApp();
+  const { language, t } = useLanguage();
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
         <Icon sf={{ default: "heart.text.clipboard", selected: "heart.text.clipboard.fill" }} />
-        <Label>Home</Label>
+        <Label>{tr(t.tabs.home, language)}</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="rooms">
         <Icon sf={{ default: "bubble.left.and.bubble.right", selected: "bubble.left.and.bubble.right.fill" }} />
-        <Label>Rooms</Label>
+        <Label>{tr(t.tabs.rooms, language)}</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="notifications">
         <Icon sf={{ default: "bell", selected: "bell.fill" }} />
-        <Label>Alerts</Label>
+        <Label>{tr(t.tabs.notifications, language)}</Label>
         {unreadCount > 0 && <Badge>{unreadCount}</Badge>}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <Icon sf={{ default: "person", selected: "person.fill" }} />
-        <Label>Profile</Label>
+        <Label>{tr(t.tabs.profile, language)}</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
@@ -39,6 +41,7 @@ function ClassicTabLayout() {
   const isWeb = Platform.OS === "web";
   const isIOS = Platform.OS === "ios";
   const { unreadCount } = useApp();
+  const { language, t } = useLanguage();
 
   return (
     <Tabs
@@ -73,7 +76,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
+          title: tr(t.tabs.home, language),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "heart" : "heart-outline"} size={23} color={color} />
           ),
@@ -82,7 +85,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="rooms"
         options={{
-          title: "Rooms",
+          title: tr(t.tabs.rooms, language),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "chatbubbles" : "chatbubbles-outline"} size={23} color={color} />
           ),
@@ -91,7 +94,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="notifications"
         options={{
-          title: "Alerts",
+          title: tr(t.tabs.notifications, language),
           tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
           tabBarBadgeStyle: { backgroundColor: Colors.accent, fontSize: 10 },
           tabBarIcon: ({ color, focused }) => (
@@ -102,7 +105,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
+          title: tr(t.tabs.profile, language),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "person" : "person-outline"} size={23} color={color} />
           ),

@@ -14,19 +14,13 @@ import { CrisisBanner } from '@/components/CrisisBanner';
 import { scanMessage } from '@/lib/moderation';
 import { ROOM_CATEGORIES, BADGES } from '@/lib/types';
 import type { Message, BadgeKey } from '@/lib/types';
-
-const REPORT_REASONS = [
-  'Harassment or bullying',
-  'Sharing personal information',
-  'Dangerous or harmful advice',
-  'Spam or irrelevant content',
-  'Other',
-];
+import { useLanguage, tr } from '@/lib/i18n';
 
 export default function RoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { user, messages, addMessage, rooms, blockUser, blockedUsers, reportContent, markMessageHelpful, reputation } = useApp();
+  const { language, t, isRTL } = useLanguage();
+  const { user, messages, addMessage, rooms, blockUser, blockedUsers, reportContent, markMessageHelpful, addReaction, reputation } = useApp();
   const [inputText, setInputText] = useState('');
   const [showCrisis, setShowCrisis] = useState(false);
   const [sending, setSending] = useState(false);
@@ -34,6 +28,14 @@ export default function RoomScreen() {
   const [showReportModal, setShowReportModal] = useState(false);
   const flatListRef = useRef<FlatList>(null);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
+
+  const REPORT_REASONS = [
+    { key: 'harassment', label: tr(t.reportReasons.harassment, language) },
+    { key: 'personalInfo', label: tr(t.reportReasons.personalInfo, language) },
+    { key: 'dangerousAdvice', label: tr(t.reportReasons.dangerousAdvice, language) },
+    { key: 'spam', label: tr(t.reportReasons.spam, language) },
+    { key: 'other', label: tr(t.reportReasons.other, language) },
+  ];
 
   const room = rooms.find((r) => r.id === id);
   const allRoomMessages = messages[id || ''] || [];
@@ -46,18 +48,19 @@ export default function RoomScreen() {
   const isPrivate = room?.roomType === 'private';
 
   const getRoomLabel = () => {
-    if (isSupport) return 'Support Thread';
-    if (isPrivate) return 'Private Session';
-    return room?.category || catInfo?.label || 'Room';
+    if (isSupport) return tr(t.room.supportThread, language);
+    if (isPrivate) return tr(t.room.privateSession, language);
+    if (catInfo) return language === 'ar' ? catInfo.labelAr : catInfo.label;
+    return room?.category || (language === 'ar' ? 'غرفة' : 'Room');
   };
 
   const getRoomSubtext = () => {
     if (isSupport && room?.expiresAt) {
       const hoursLeft = Math.max(0, Math.ceil((room.expiresAt - Date.now()) / 3600000));
-      return hoursLeft > 0 ? `${hoursLeft}h remaining` : 'Expired';
+      return hoursLeft > 0 ? `${hoursLeft}h ${tr(t.room.remaining, language)}` : tr(t.room.remaining, language);
     }
-    if (isPrivate) return 'Therapist session';
-    return `${room?.activeNow || 0} active now`;
+    if (isPrivate) return tr(t.room.therapistSession, language);
+    return `${room?.activeNow || 0} ${tr(t.room.activeNow, language)}`;
   };
 
   const handleSend = useCallback(async () => {
@@ -73,11 +76,11 @@ export default function RoomScreen() {
     if (scan.hits.doxxing || scan.hits.dangerous_advice) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       if (Platform.OS === 'web') {
-        alert('This message was blocked for safety. Please avoid sharing personal information or dangerous advice.');
+        alert(tr(t.room.messageBlockedMsg, language));
       } else {
         Alert.alert(
-          'Message blocked',
-          'This message was blocked for safety. Please avoid sharing personal information or dangerous advice.'
+          tr(t.room.messageBlocked, language),
+          tr(t.room.messageBlockedMsg, language)
         );
       }
       return;
@@ -92,7 +95,7 @@ export default function RoomScreen() {
     setTimeout(() => {
       flatListRef.current?.scrollToEnd({ animated: true });
     }, 100);
-  }, [inputText, sending, id, addMessage]);
+  }, [inputText, sending, id, addMessage, language, t]);
 
   const handleLongPress = (msg: Message) => {
     if (msg.senderId === user?.id || msg.senderId === 'system') return;
@@ -104,10 +107,11 @@ export default function RoomScreen() {
     if (selectedMessage) {
       blockUser(selectedMessage.senderId);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const blockMsg = `${selectedMessage.senderName} ${tr(t.room.userBlockedMsg, language)}`;
       if (Platform.OS === 'web') {
-        alert(`${selectedMessage.senderName} has been blocked. Their messages will no longer be visible.`);
+        alert(blockMsg);
       } else {
-        Alert.alert('User Blocked', `${selectedMessage.senderName} has been blocked. Their messages will no longer be visible.`);
+        Alert.alert(tr(t.room.userBlocked, language), blockMsg);
       }
     }
     setSelectedMessage(null);
@@ -123,9 +127,9 @@ export default function RoomScreen() {
       );
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (Platform.OS === 'web') {
-        alert('Report submitted. Thank you for helping keep our community safe.');
+        alert(tr(t.room.reportSubmittedMsg, language));
       } else {
-        Alert.alert('Report Submitted', 'Thank you for helping keep our community safe.');
+        Alert.alert(tr(t.room.reportSubmitted, language), tr(t.room.reportSubmittedMsg, language));
       }
     }
     setShowReportModal(false);
@@ -144,10 +148,12 @@ export default function RoomScreen() {
       isOwn={item.senderId === user?.id}
       onLongPress={() => handleLongPress(item)}
       onMarkHelpful={() => markMessageHelpful(item.id, id || '')}
+      onReaction={(emoji) => addReaction(item.id, id || '', emoji)}
       senderBadge={getSenderBadge(item.senderId)}
       alreadyMarkedHelpful={item.markedHelpfulBy?.includes(user?.id || '') || false}
+      currentUserId={user?.id}
     />
-  ), [user?.id, markMessageHelpful, id, getSenderBadge]);
+  ), [user?.id, markMessageHelpful, addReaction, id, getSenderBadge]);
 
   return (
     <KeyboardAvoidingView
@@ -157,7 +163,7 @@ export default function RoomScreen() {
     >
       <View style={[styles.header, { paddingTop: insets.top + webTopInset + 8 }]}>
         <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <Ionicons name="arrow-back" size={24} color={Colors.text} />
+          <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={24} color={Colors.text} />
         </Pressable>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle} numberOfLines={1}>{getRoomLabel()}</Text>
@@ -201,8 +207,8 @@ export default function RoomScreen() {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons name="chatbubble-ellipses-outline" size={48} color={Colors.textTertiary} />
-            <Text style={styles.emptyTitle}>Start the conversation</Text>
-            <Text style={styles.emptyText}>Be the first to share in this safe space</Text>
+            <Text style={styles.emptyTitle}>{tr(t.room.startConversation, language)}</Text>
+            <Text style={styles.emptyText}>{tr(t.room.beTheFirst, language)}</Text>
           </View>
         }
       />
@@ -213,7 +219,7 @@ export default function RoomScreen() {
             style={styles.input}
             value={inputText}
             onChangeText={setInputText}
-            placeholder="Share your thoughts..."
+            placeholder={tr(t.room.shareThoughts, language)}
             placeholderTextColor={Colors.textTertiary}
             multiline
             maxLength={500}
@@ -254,20 +260,20 @@ export default function RoomScreen() {
               style={({ pressed }) => [styles.actionItem, pressed && { opacity: 0.8 }]}
             >
               <Ionicons name="ban" size={20} color={Colors.warning} />
-              <Text style={styles.actionItemText}>Block user</Text>
+              <Text style={styles.actionItemText}>{tr(t.room.blockUser, language)}</Text>
             </Pressable>
             <Pressable
               onPress={() => setShowReportModal(true)}
               style={({ pressed }) => [styles.actionItem, pressed && { opacity: 0.8 }]}
             >
               <Ionicons name="flag" size={20} color={Colors.error} />
-              <Text style={[styles.actionItemText, { color: Colors.error }]}>Report</Text>
+              <Text style={[styles.actionItemText, { color: Colors.error }]}>{tr(t.room.report, language)}</Text>
             </Pressable>
             <Pressable
               onPress={() => setSelectedMessage(null)}
               style={({ pressed }) => [styles.actionItem, styles.actionCancel, pressed && { opacity: 0.8 }]}
             >
-              <Text style={styles.actionCancelText}>Cancel</Text>
+              <Text style={styles.actionCancelText}>{tr(t.common.cancel, language)}</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -284,16 +290,16 @@ export default function RoomScreen() {
       >
         <View style={styles.actionOverlay}>
           <View style={[styles.reportSheet, { paddingBottom: insets.bottom + 16 }]}>
-            <Text style={styles.reportTitle}>Report this message</Text>
-            <Text style={styles.reportSubtitle}>Select a reason:</Text>
+            <Text style={styles.reportTitle}>{tr(t.room.reportMessage, language)}</Text>
+            <Text style={styles.reportSubtitle}>{tr(t.room.selectReason, language)}</Text>
             {REPORT_REASONS.map((reason) => (
               <Pressable
-                key={reason}
-                onPress={() => handleReport(reason)}
+                key={reason.key}
+                onPress={() => handleReport(reason.label)}
                 style={({ pressed }) => [styles.reportItem, pressed && { opacity: 0.8 }]}
               >
-                <Text style={styles.reportItemText}>{reason}</Text>
-                <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
+                <Text style={styles.reportItemText}>{reason.label}</Text>
+                <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={16} color={Colors.textTertiary} />
               </Pressable>
             ))}
             <Pressable
@@ -303,7 +309,7 @@ export default function RoomScreen() {
               }}
               style={({ pressed }) => [styles.actionItem, styles.actionCancel, pressed && { opacity: 0.8 }]}
             >
-              <Text style={styles.actionCancelText}>Cancel</Text>
+              <Text style={styles.actionCancelText}>{tr(t.common.cancel, language)}</Text>
             </Pressable>
           </View>
         </View>

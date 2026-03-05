@@ -5,6 +5,7 @@ export type SubscriptionTier = 'free' | 'basic' | 'premium';
 export interface User {
   id: string;
   username: string;
+  language: 'en' | 'ar';
   optInNotifications: boolean;
   quietHoursStart: number | null;
   quietHoursEnd: number | null;
@@ -34,6 +35,15 @@ export interface Room {
   createdBy?: string;
 }
 
+export const REACTION_EMOJIS = [
+  { key: 'heart', emoji: '\u2764\uFE0F' },
+  { key: 'prayer', emoji: '\u{1F932}' },
+  { key: 'hug', emoji: '\u{1F917}' },
+  { key: 'strength', emoji: '\u{1F4AA}' },
+] as const;
+
+export type ReactionKey = typeof REACTION_EMOJIS[number]['key'];
+
 export interface Message {
   id: string;
   roomId: string;
@@ -46,6 +56,7 @@ export interface Message {
   isSystem?: boolean;
   helpfulCount?: number;
   markedHelpfulBy?: string[];
+  reactions?: Record<string, string[]>;
 }
 
 export type BadgeKey = 'listener' | 'supporter' | 'guardian' | 'healer';
@@ -214,6 +225,14 @@ export const CHECKIN_TOPICS = [
   { key: 'anxiety', label: 'Anxiety', labelAr: 'القلق' },
   { key: 'sleep', label: 'Sleep', labelAr: 'النوم' },
 ];
+
+export interface StreakData {
+  currentStreak: number;
+  longestStreak: number;
+  lastCheckinDate: string | null;
+}
+
+export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100];
 
 export const SUPPORT_THREAD_TTL_HOURS = 48;
 export const PREMIUM_THREAD_TTL_HOURS = 72;
