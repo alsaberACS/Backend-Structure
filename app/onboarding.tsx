@@ -62,8 +62,8 @@ export default function OnboardingScreen() {
 
         <View style={styles.features}>
           <View style={styles.featureRow}>
-            <View style={[styles.featureIcon, { backgroundColor: Colors.mood.great + '18' }]}>
-              <Ionicons name="sunny" size={20} color={Colors.mood.great} />
+            <View style={[styles.featureIcon, { backgroundColor: Colors.mood.hopeful + '18' }]}>
+              <Ionicons name="sunny" size={20} color={Colors.mood.hopeful} />
             </View>
             <View style={styles.featureText}>
               <Text style={styles.featureTitle}>Daily Check-ins</Text>

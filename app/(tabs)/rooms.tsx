@@ -54,7 +54,7 @@ export default function RoomsScreen() {
         contentInsetAdjustmentBehavior="automatic"
       >
         <View style={styles.roomList}>
-          {rooms.map((room) => (
+          {rooms.filter(r => r.roomType === 'group').map((room) => (
             <RoomCard
               key={room.id}
               room={room}

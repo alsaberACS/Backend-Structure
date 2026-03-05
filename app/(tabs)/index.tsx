@@ -25,7 +25,12 @@ export default function HomeScreen() {
   const greeting = getGreeting();
   const recentCheckins = checkins.slice(0, 5);
   const groupRooms = rooms.filter(r => r.roomType === 'group');
-  const supportThreads = rooms.filter(r => r.roomType === 'support_thread' && r.createdBy === user.id);
+  const now = Date.now();
+  const supportThreads = rooms.filter(r =>
+    r.roomType === 'support_thread' &&
+    r.createdBy === user.id &&
+    (!r.expiresAt || r.expiresAt > now)
+  );
 
   function getGreeting(): string {
     const h = new Date().getHours();
