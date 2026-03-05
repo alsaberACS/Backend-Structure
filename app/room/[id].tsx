@@ -26,7 +26,7 @@ const REPORT_REASONS = [
 export default function RoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { user, messages, addMessage, rooms, blockUser, reportContent } = useApp();
+  const { user, messages, addMessage, rooms, blockUser, blockedUsers, reportContent } = useApp();
   const [inputText, setInputText] = useState('');
   const [showCrisis, setShowCrisis] = useState(false);
   const [sending, setSending] = useState(false);
@@ -36,7 +36,10 @@ export default function RoomScreen() {
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
   const room = rooms.find((r) => r.id === id);
-  const roomMessages = messages[id || ''] || [];
+  const allRoomMessages = messages[id || ''] || [];
+  const roomMessages = allRoomMessages.filter(
+    (m) => !blockedUsers.includes(m.senderId) && !m.hidden
+  );
   const catInfo = ROOM_CATEGORIES.find((c) => c.key === id);
 
   const isSupport = room?.roomType === 'support_thread';

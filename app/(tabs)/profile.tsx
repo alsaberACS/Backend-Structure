@@ -29,10 +29,13 @@ export default function ProfileScreen() {
     user?.quietHoursStart != null && user?.quietHoursEnd != null
   );
 
-  if (!user) {
-    router.replace('/onboarding');
-    return null;
-  }
+  React.useEffect(() => {
+    if (!user) {
+      router.replace('/onboarding');
+    }
+  }, [user]);
+
+  if (!user) return null;
 
   const memberSince = new Date(user.createdAt).toLocaleDateString(undefined, {
     month: 'long', year: 'numeric',

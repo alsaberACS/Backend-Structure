@@ -115,6 +115,7 @@ export const CHECKIN_TOPICS = [
   { key: 'grief', label: 'Grief', labelAr: 'الحزن' },
   { key: 'loneliness', label: 'Loneliness', labelAr: 'الوحدة' },
   { key: 'anxiety', label: 'Anxiety', labelAr: 'القلق' },
+  { key: 'sleep', label: 'Sleep', labelAr: 'النوم' },
 ];
 
 export const SUPPORT_THREAD_TTL_HOURS = 48;

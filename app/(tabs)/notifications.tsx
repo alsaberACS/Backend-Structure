@@ -61,10 +61,13 @@ export default function NotificationsScreen() {
   const { notifications, markNotificationRead, markAllRead, user } = useApp();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
-  if (!user) {
-    router.replace('/onboarding');
-    return null;
-  }
+  React.useEffect(() => {
+    if (!user) {
+      router.replace('/onboarding');
+    }
+  }, [user]);
+
+  if (!user) return null;
 
   const hasUnread = notifications.some((n) => !n.read);
 

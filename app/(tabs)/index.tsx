@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, Platform,
+  View, Text, ScrollView, Pressable, StyleSheet, Platform, Modal, Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,10 +17,13 @@ export default function HomeScreen() {
   const { user, todayCheckin, checkins, rooms, requestSupport, requestTherapist } = useApp();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
-  if (!user) {
-    router.replace('/onboarding');
-    return null;
-  }
+  React.useEffect(() => {
+    if (!user) {
+      router.replace('/onboarding');
+    }
+  }, [user]);
+
+  if (!user) return null;
 
   const greeting = getGreeting();
   const recentCheckins = checkins.slice(0, 5);
@@ -39,7 +42,14 @@ export default function HomeScreen() {
     return 'Good evening';
   }
 
+  const [showPrivateDisclaimer, setShowPrivateDisclaimer] = useState(false);
+
   const handleRequestTherapist = async () => {
+    setShowPrivateDisclaimer(true);
+  };
+
+  const confirmPrivateSupport = async () => {
+    setShowPrivateDisclaimer(false);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const item = await requestTherapist(todayCheckin?.topic || 'General');
     if (item.privateRoomId) {
@@ -198,6 +208,46 @@ export default function HomeScreen() {
           </View>
         )}
       </ScrollView>
+
+      <Modal
+        visible={showPrivateDisclaimer}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setShowPrivateDisclaimer(false)}
+      >
+        <View style={styles.disclaimerOverlay}>
+          <View style={[styles.disclaimerSheet, { paddingBottom: insets.bottom + 16 }]}>
+            <View style={styles.disclaimerIconWrap}>
+              <Ionicons name="shield-checkmark" size={32} color={Colors.primary} />
+            </View>
+            <Text style={styles.disclaimerTitle}>Private Support Disclaimer</Text>
+            <Text style={styles.disclaimerBody}>
+              Conversations on this platform are intended for emotional support and guidance and do not replace medical diagnosis, emergency care, or licensed clinical treatment.
+            </Text>
+            <Text style={styles.disclaimerBody}>
+              If you are in immediate danger or experiencing a mental-health emergency, contact local emergency services.
+            </Text>
+            <Text style={styles.disclaimerBody}>
+              By continuing, you acknowledge this is not a therapist-client relationship unless a private session has been initiated and accepted.
+            </Text>
+            <Pressable
+              onPress={confirmPrivateSupport}
+              style={({ pressed }) => [
+                styles.disclaimerAcceptBtn,
+                pressed && { opacity: 0.9 },
+              ]}
+            >
+              <Text style={styles.disclaimerAcceptText}>I understand, continue</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setShowPrivateDisclaimer(false)}
+              style={styles.disclaimerDeclineBtn}
+            >
+              <Text style={styles.disclaimerDeclineText}>Go back</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -388,5 +438,60 @@ const styles = StyleSheet.create({
   },
   historyList: {
     gap: 10,
+  },
+  disclaimerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+  disclaimerSheet: {
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    gap: 12,
+  },
+  disclaimerIconWrap: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: Colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  disclaimerTitle: {
+    fontSize: 18,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.text,
+  },
+  disclaimerBody: {
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  disclaimerAcceptBtn: {
+    alignSelf: 'stretch',
+    backgroundColor: Colors.primary,
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  disclaimerAcceptText: {
+    fontSize: 16,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.textInverse,
+  },
+  disclaimerDeclineBtn: {
+    paddingVertical: 8,
+  },
+  disclaimerDeclineText: {
+    fontSize: 14,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.textSecondary,
   },
 });
