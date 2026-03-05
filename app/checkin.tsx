@@ -19,7 +19,7 @@ export default function CheckInScreen() {
   const { language, t } = useLanguage();
   const [mood, setMood] = useState<MoodType | null>(null);
   const [topic, setTopic] = useState('');
-  const [intensity, setIntensity] = useState(2);
+  const [intensity, setIntensity] = useState(1);
   const [reflection, setReflection] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -105,12 +105,12 @@ export default function CheckInScreen() {
                     }}
                     style={[
                       styles.intensityBtn,
-                      item.val <= intensity && { backgroundColor: moodColor, borderColor: moodColor },
+                      item.val === intensity && { backgroundColor: moodColor, borderColor: moodColor },
                     ]}
                   >
                     <Text style={[
                       styles.intensityLabel,
-                      item.val <= intensity && styles.intensityLabelActive,
+                      item.val === intensity && styles.intensityLabelActive,
                     ]}>{item.label}</Text>
                   </Pressable>
                 ))}
