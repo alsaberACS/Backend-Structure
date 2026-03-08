@@ -43,6 +43,10 @@ export default function HomeScreen() {
     r.roomType === 'private' && r.createdBy === user.id
   );
 
+  const totalActive = groupRooms.reduce((sum, r) => sum + (r.activeNow || 0), 0);
+
+  const last7 = checkins.slice(0, 7).reverse();
+
   function getGreeting(): string {
     const h = new Date().getHours();
     if (h < 12) return tr(t.home.goodMorning, language);
@@ -72,7 +76,6 @@ export default function HomeScreen() {
     }
 
     if (!canMessageTherapist()) {
-      const limit = THERAPIST_MESSAGE_LIMITS[user.subscription];
       const msg = `${tr(t.home.messageLimitMsg, language)}`;
       if (Platform.OS === 'web') {
         if (confirm(msg)) {
@@ -121,7 +124,6 @@ export default function HomeScreen() {
     : user.subscription === 'basic'
       ? tr(t.common.basic, language)
       : tr(t.common.premium, language);
-  const subscriptionColor = user.subscription === 'free' ? Colors.success : user.subscription === 'basic' ? Colors.primary : Colors.accent;
 
   const rtlText = isRTL ? { textAlign: 'right' as const } : {};
 
@@ -130,64 +132,41 @@ export default function HomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
-        contentInsetAdjustmentBehavior="automatic"
       >
-        <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
-          <View>
-            <Text style={[styles.greeting, rtlText]}>{greeting},</Text>
-            <Text style={[styles.username, rtlText]}>{user.username}</Text>
+        <LinearGradient
+          colors={[Colors.navy, Colors.navyLight, 'transparent']}
+          style={styles.headerGradient}
+        >
+          <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View>
+              <Text style={[styles.greeting, rtlText]}>{greeting},</Text>
+              <Text style={[styles.username, rtlText]}>{user.username}</Text>
+            </View>
+            <View style={styles.headerRight}>
+              {streakData.currentStreak > 0 && (
+                <View style={[styles.streakPill, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="flame" size={16} color={Colors.primary} />
+                  <Text style={styles.streakText}>{streakData.currentStreak}</Text>
+                </View>
+              )}
+              <Pressable
+                onPress={() => router.push('/(tabs)/profile' as any)}
+                style={styles.avatarBtn}
+              >
+                <Text style={styles.avatarText}>{user.username.charAt(0).toUpperCase()}</Text>
+              </Pressable>
+            </View>
           </View>
-          <Pressable
-            onPress={() => router.push('/(tabs)/profile' as any)}
-            style={styles.avatarBtn}
-          >
-            <Text style={styles.avatarText}>{user.username.charAt(0).toUpperCase()}</Text>
-          </Pressable>
-        </View>
+        </LinearGradient>
 
-        {streakData.currentStreak > 0 && (
-          <View style={[
-            styles.streakRow,
-            streakData.currentStreak >= 3 && styles.streakRowWarm,
-            isRTL && { flexDirection: 'row-reverse' },
-          ]}>
-            <Ionicons
-              name="flame"
-              size={20}
-              color={streakData.currentStreak >= 3 ? '#E07A5F' : Colors.textTertiary}
-            />
-            <Text style={[
-              styles.streakNumber,
-              streakData.currentStreak >= 3 && { color: '#E07A5F' },
-            ]}>
-              {streakData.currentStreak}
-            </Text>
-            <Text style={[
-              styles.streakLabel,
-              streakData.currentStreak >= 3 && { color: '#C4613F' },
-            ]}>
-              {tr(t.home.dayStreak, language)}
+        {totalActive > 0 && (
+          <View style={[styles.pulseRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={styles.pulseDot} />
+            <Text style={[styles.pulseText, rtlText]}>
+              {totalActive} {tr(t.home.peopleSharing, language)}
             </Text>
           </View>
         )}
-
-        <Pressable
-          onPress={() => router.push('/plans')}
-          style={({ pressed }) => [styles.planBanner, pressed && { opacity: 0.9 }, isRTL && { flexDirection: 'row-reverse' }]}
-        >
-          <View style={[styles.planBadge, { backgroundColor: subscriptionColor + '18' }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons
-              name={user.subscription === 'free' ? 'leaf-outline' : user.subscription === 'basic' ? 'star-outline' : 'diamond-outline'}
-              size={16}
-              color={subscriptionColor}
-            />
-            <Text style={[styles.planBadgeText, { color: subscriptionColor }]}>{subscriptionLabel} {tr(t.home.plan, language)}</Text>
-          </View>
-          <Text style={[styles.planCta, rtlText]}>
-            {user.subscription === 'free' ? tr(t.home.upgradeForTherapist, language) : tr(t.home.managePlan, language)}
-          </Text>
-          <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={Colors.textTertiary} />
-        </Pressable>
 
         {!todayCheckin ? (
           <Pressable
@@ -199,25 +178,25 @@ export default function HomeScreen() {
             testID="checkin-cta"
           >
             <LinearGradient
-              colors={[Colors.primary, Colors.primaryLight]}
+              colors={[Colors.navy, Colors.navyMuted]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={[styles.checkinCta, isRTL && { flexDirection: 'row-reverse' }]}
             >
               <View style={styles.ctaIconWrap}>
-                <Ionicons name="heart" size={28} color="rgba(255,255,255,0.9)" />
+                <Ionicons name="heart" size={28} color={Colors.primary} />
               </View>
               <View style={styles.ctaContent}>
                 <Text style={[styles.ctaTitle, rtlText]}>{tr(t.home.howAreYouFeeling, language)}</Text>
                 <Text style={[styles.ctaSubtitle, rtlText]}>{tr(t.home.takeAMoment, language)}</Text>
               </View>
-              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="rgba(255,255,255,0.7)" />
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="rgba(255,255,255,0.4)" />
             </LinearGradient>
           </Pressable>
         ) : (
           <View style={styles.todayCard}>
             <View style={[styles.todayHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
+              <Ionicons name="checkmark-circle" size={20} color={Colors.secondary} />
               <Text style={[styles.todayTitle, rtlText]}>{tr(t.home.todayCheckinComplete, language)}</Text>
             </View>
             <View style={[styles.todayMoodRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -239,14 +218,33 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {last7.length > 1 && (
+          <View style={styles.moodTrendCard}>
+            <Text style={[styles.moodTrendLabel, rtlText]}>{tr(t.home.weeklyMood, language)}</Text>
+            <View style={[styles.moodDots, isRTL && { flexDirection: 'row-reverse' }]}>
+              {last7.map((c, i) => {
+                const mInfo = MOODS.find(m => m.key === c.mood);
+                return (
+                  <View key={i} style={styles.moodDotCol}>
+                    <View style={[styles.moodDot, { backgroundColor: mInfo?.color || Colors.textTertiary }]} />
+                    <Text style={styles.moodDotDay}>
+                      {new Date(c.createdAt).toLocaleDateString(language === 'ar' ? 'ar' : 'en', { weekday: 'narrow' })}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         <LinearGradient
-          colors={['rgba(42, 124, 111, 0.08)', 'rgba(42, 124, 111, 0.02)', 'transparent']}
+          colors={[Colors.primary + '10', Colors.primary + '05', 'transparent']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.affirmationCard}
         >
           <View style={[styles.affirmationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="leaf" size={16} color={Colors.primary} />
+            <Ionicons name="sparkles" size={14} color={Colors.primary} />
             <Text style={[styles.affirmationLabel, rtlText]}>
               {tr(t.home.dailyAffirmation, language)}
             </Text>
@@ -255,6 +253,24 @@ export default function HomeScreen() {
             {isRTL ? affirmation.ar : affirmation.en}
           </Text>
         </LinearGradient>
+
+        <Pressable
+          onPress={() => router.push('/plans')}
+          style={({ pressed }) => [styles.planBanner, pressed && { opacity: 0.9 }, isRTL && { flexDirection: 'row-reverse' }]}
+        >
+          <View style={[styles.planBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons
+              name={user.subscription === 'free' ? 'leaf-outline' : user.subscription === 'basic' ? 'star-outline' : 'diamond-outline'}
+              size={14}
+              color={Colors.primary}
+            />
+            <Text style={styles.planBadgeText}>{subscriptionLabel} {tr(t.home.plan, language)}</Text>
+          </View>
+          <Text style={[styles.planCta, rtlText]}>
+            {user.subscription === 'free' ? tr(t.home.upgradeForTherapist, language) : tr(t.home.managePlan, language)}
+          </Text>
+          <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={14} color={Colors.textTertiary} />
+        </Pressable>
 
         <View style={styles.quickActions}>
           <Text style={[styles.sectionTitle, rtlText]}>{tr(t.home.quickActions, language)}</Text>
@@ -269,9 +285,12 @@ export default function HomeScreen() {
                 pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
               ]}
             >
-              <View style={[styles.actionIcon, { backgroundColor: Colors.category.anxiety + '18' }]}>
-                <Ionicons name="chatbubbles" size={22} color={Colors.category.anxiety} />
-              </View>
+              <LinearGradient
+                colors={[Colors.secondary + '20', Colors.secondary + '08']}
+                style={styles.actionGradient}
+              >
+                <Ionicons name="chatbubbles" size={22} color={Colors.secondary} />
+              </LinearGradient>
               <Text style={[styles.actionLabel, rtlText]}>{tr(t.home.joinRoom, language)}</Text>
               <Text style={[styles.actionSub, rtlText]}>{groupRooms.length} {tr(t.home.categories, language)}</Text>
             </Pressable>
@@ -283,9 +302,12 @@ export default function HomeScreen() {
                 pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
               ]}
             >
-              <View style={[styles.actionIcon, { backgroundColor: Colors.accent + '18' }]}>
+              <LinearGradient
+                colors={[Colors.accent + '20', Colors.accent + '08']}
+                style={styles.actionGradient}
+              >
                 <Ionicons name="mail" size={22} color={Colors.accent} />
-              </View>
+              </LinearGradient>
               <Text style={[styles.actionLabel, rtlText]}>{tr(t.home.messageTherapist, language)}</Text>
               <Text style={[styles.actionSub, rtlText]}>
                 {user.subscription === 'free'
@@ -307,12 +329,11 @@ export default function HomeScreen() {
                 onPress={() => handleOpenSupportThread(chat.id)}
                 style={({ pressed }) => [
                   styles.threadCard,
-                  { borderColor: Colors.primaryMuted },
                   pressed && { opacity: 0.9 },
                   isRTL && { flexDirection: 'row-reverse' },
                 ]}
               >
-                <View style={[styles.threadIcon, { backgroundColor: Colors.primaryMuted }]}>
+                <View style={styles.threadIcon}>
                   <Ionicons name="mail-open" size={20} color={Colors.primary} />
                 </View>
                 <View style={styles.threadContent}>
@@ -340,7 +361,7 @@ export default function HomeScreen() {
                     isRTL && { flexDirection: 'row-reverse' },
                   ]}
                 >
-                  <View style={styles.threadIcon}>
+                  <View style={[styles.threadIcon, { backgroundColor: Colors.accentMuted }]}>
                     <Ionicons name="heart-circle" size={22} color={Colors.accent} />
                   </View>
                   <View style={styles.threadContent}>
@@ -449,89 +470,80 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   scrollContent: {
+    gap: 20,
+  },
+  headerGradient: {
     paddingHorizontal: 20,
-    gap: 24,
+    paddingTop: 8,
+    paddingBottom: 28,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 8,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   greeting: {
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: 'Inter_400Regular',
-    color: Colors.textSecondary,
+    color: 'rgba(255,255,255,0.6)',
   },
   username: {
-    fontSize: 26,
+    fontSize: 24,
     fontFamily: 'Inter_700Bold',
-    color: Colors.text,
+    color: Colors.textInverse,
     marginTop: 2,
   },
   avatarBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.primaryMuted,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(212, 145, 94, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    fontSize: 18,
+    fontSize: 17,
     fontFamily: 'Inter_700Bold',
     color: Colors.primary,
   },
-  streakRow: {
+  streakPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    backgroundColor: Colors.surfaceElevated,
+    gap: 4,
+    backgroundColor: 'rgba(212, 145, 94, 0.15)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 12,
-    alignSelf: 'flex-start',
   },
-  streakRowWarm: {
-    backgroundColor: 'rgba(224, 122, 95, 0.1)',
-  },
-  streakNumber: {
-    fontSize: 17,
+  streakText: {
+    fontSize: 14,
     fontFamily: 'Inter_700Bold',
-    color: Colors.text,
+    color: Colors.primary,
   },
-  streakLabel: {
+  pulseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+    marginTop: -8,
+  },
+  pulseDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.secondary,
+  },
+  pulseText: {
     fontSize: 13,
     fontFamily: 'Inter_500Medium',
-    color: Colors.textSecondary,
-  },
-  planBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 14,
-    gap: 10,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
-  },
-  planBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-  planBadgeText: {
-    fontSize: 13,
-    fontFamily: 'Inter_600SemiBold',
-  },
-  planCta: {
-    flex: 1,
-    fontSize: 13,
-    fontFamily: 'Inter_400Regular',
-    color: Colors.textSecondary,
+    color: Colors.secondaryDark,
   },
   checkinCta: {
     flexDirection: 'row',
@@ -539,12 +551,13 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 20,
     gap: 14,
+    marginHorizontal: 20,
   },
   ctaIconWrap: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: 'rgba(212, 145, 94, 0.15)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -560,13 +573,14 @@ const styles = StyleSheet.create({
   ctaSubtitle: {
     fontSize: 13,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(255,255,255,0.55)',
   },
   todayCard: {
     backgroundColor: Colors.surface,
     borderRadius: 18,
     padding: 18,
     gap: 12,
+    marginHorizontal: 20,
     borderWidth: 1,
     borderColor: Colors.borderLight,
   },
@@ -602,12 +616,48 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     color: Colors.textSecondary,
   },
+  moodTrendCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
+    marginHorizontal: 20,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  moodTrendLabel: {
+    fontSize: 13,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.textSecondary,
+    textTransform: 'uppercase' as const,
+    letterSpacing: 0.5,
+  },
+  moodDots: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'flex-end',
+  },
+  moodDotCol: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  moodDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+  },
+  moodDotDay: {
+    fontSize: 10,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.textTertiary,
+  },
   affirmationCard: {
     borderRadius: 18,
     padding: 18,
     gap: 10,
+    marginHorizontal: 20,
     borderWidth: 1,
-    borderColor: 'rgba(42, 124, 111, 0.1)',
+    borderColor: Colors.primary + '15',
   },
   affirmationHeader: {
     flexDirection: 'row',
@@ -615,10 +665,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   affirmationLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontFamily: 'Inter_600SemiBold',
     color: Colors.primaryDark,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     letterSpacing: 0.5,
   },
   affirmationText: {
@@ -627,8 +677,40 @@ const styles = StyleSheet.create({
     color: Colors.text,
     lineHeight: 22,
   },
+  planBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    gap: 10,
+    marginHorizontal: 20,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  planBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    backgroundColor: Colors.primaryMuted,
+  },
+  planBadgeText: {
+    fontSize: 12,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.primary,
+  },
+  planCta: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+  },
   quickActions: {
     gap: 12,
+    paddingHorizontal: 20,
   },
   sectionTitle: {
     fontSize: 18,
@@ -648,7 +730,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.borderLight,
   },
-  actionIcon: {
+  actionGradient: {
     width: 44,
     height: 44,
     borderRadius: 14,
@@ -656,7 +738,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionLabel: {
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: 'Inter_600SemiBold',
     color: Colors.text,
   },
@@ -667,6 +749,7 @@ const styles = StyleSheet.create({
   },
   threadsSection: {
     gap: 10,
+    paddingHorizontal: 20,
   },
   threadCard: {
     flexDirection: 'row',
@@ -676,13 +759,13 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 12,
     borderWidth: 1,
-    borderColor: Colors.accentMuted,
+    borderColor: Colors.borderLight,
   },
   threadIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: Colors.accentMuted,
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: Colors.primaryMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -698,17 +781,18 @@ const styles = StyleSheet.create({
   threadMeta: {
     fontSize: 12,
     fontFamily: 'Inter_400Regular',
-    color: Colors.textTertiary,
+    color: Colors.textSecondary,
   },
   historySection: {
     gap: 12,
+    paddingHorizontal: 20,
   },
   historyList: {
-    gap: 10,
+    gap: 8,
   },
   disclaimerOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(15, 26, 46, 0.6)',
     justifyContent: 'flex-end',
   },
   disclaimerSheet: {
@@ -721,13 +805,13 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
+    gap: 14,
     alignItems: 'center',
-    gap: 12,
   },
   messageFormIconWrap: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: 18,
     backgroundColor: Colors.primaryMuted,
     alignItems: 'center',
     justifyContent: 'center',
@@ -747,23 +831,23 @@ const styles = StyleSheet.create({
   messageFormInput: {
     alignSelf: 'stretch',
     backgroundColor: Colors.surfaceElevated,
-    borderRadius: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
     padding: 16,
     fontSize: 15,
     fontFamily: 'Inter_400Regular',
     color: Colors.text,
     minHeight: 120,
-    maxHeight: 200,
     lineHeight: 22,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    textAlignVertical: 'top',
   },
   messageFormSendBtn: {
     alignSelf: 'stretch',
-    flexDirection: 'row',
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.navy,
     borderRadius: 14,
     paddingVertical: 16,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
@@ -774,11 +858,11 @@ const styles = StyleSheet.create({
     color: Colors.textInverse,
   },
   messageFormCancelBtn: {
-    paddingVertical: 8,
+    paddingVertical: 12,
   },
   messageFormCancelText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: 'Inter_500Medium',
-    color: Colors.textSecondary,
+    color: Colors.textTertiary,
   },
 });

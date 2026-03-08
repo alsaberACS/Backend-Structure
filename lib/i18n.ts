@@ -71,6 +71,8 @@ const translations = {
     streakMilestone: { en: 'day streak!', ar: 'يوم متتالي!' },
     streakMilestoneBody: { en: "You've checked in", ar: 'لقد سجلت' },
     streakDaysInRow: { en: 'days in a row. Keep going!', ar: 'أيام متتالية. استمر!' },
+    peopleSharing: { en: 'people sharing right now', ar: 'شخص يشاركون الآن' },
+    weeklyMood: { en: 'Weekly Mood', ar: 'المزاج الأسبوعي' },
   },
   rooms: {
     title: { en: 'Support Rooms', ar: 'غرف الدعم' },

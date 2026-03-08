@@ -35,7 +35,7 @@ Sukoon is a mental health peer-support and therapist-matching mobile app built w
 - `tr(entry, language)`: Null-safe translation helper, falls back to English
 - Language persisted on User object (`user.language`)
 - RTL: `isRTL` from `useLanguage()` — applies textAlign, flexDirection, arrow/chevron icon flipping
-- Onboarding: Language selection step before welcome
+- Onboarding: Integrated language toggle pill on welcome screen (EN / عربي)
 - Profile: Language toggle button (English / العربية)
 - NativeTabLayout labels translated
 - Notifications in AppContext use `user.language` for bilingual content
@@ -78,15 +78,18 @@ lib/
   query-client.ts       # React Query client
 
 constants/
-  colors.ts             # Theme colors (calming teal palette + mood colors)
+  colors.ts             # Theme colors (warm amber/cream/sage palette)
 ```
 
-## Theme Colors
-- Primary: #2A7C6F (calming teal)
-- Accent: #E07A5F (warm coral)
-- Background: #FAFAF7 (warm off-white)
-- Surface: #FFFFFF
-- Mood colors: calm=#4CAF7D, hopeful=#7BC67E, anxious=#F5C842, overwhelmed=#F5A623, lonely=#9BB8D3, sad=#8B8FC7, angry=#E05757
+## Theme Colors (Redesigned)
+- Primary: #D4915E (warm amber)
+- Accent: #E8756D (warm coral)
+- Secondary: #8BA888 (soft sage)
+- Navy: #0F1A2E (deep navy — used in gradients, onboarding, headers)
+- Background: #F5F0E8 (warm cream)
+- Surface: #FEFCF8 (warm white)
+- Mood colors: calm=#8BA888, hopeful=#A3BDA0, anxious=#D4B85E, overwhelmed=#D4915E, lonely=#8BA0B8, sad=#9B8FC7, angry=#C95F5F
+- Design: Premium warm aesthetic, navy gradient headers, amber accents, sage secondary. Avoids generic teal/mint AI template look.
 
 ## Workflows
 - `Start Backend`: `npm run server:dev` (Express on port 5000)

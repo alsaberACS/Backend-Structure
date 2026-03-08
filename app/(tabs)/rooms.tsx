@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(15, 26, 46, 0.6)',
     justifyContent: 'flex-end',
   },
   modalContent: {
