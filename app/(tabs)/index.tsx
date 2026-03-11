@@ -288,7 +288,7 @@ export default function HomeScreen() {
         >
           <View style={[styles.planBadge, isRTL && { flexDirection: 'row-reverse' }]}>
             <Ionicons
-              name={user.subscription === 'free' ? 'sunny-outline' : user.subscription === 'basic' ? 'star-outline' : 'diamond-outline'}
+              name={user.subscription === 'free' ? 'home-outline' : user.subscription === 'basic' ? 'star-outline' : 'diamond-outline'}
               size={14}
               color={Colors.primary}
             />

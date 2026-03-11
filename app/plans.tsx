@@ -13,7 +13,7 @@ import type { SubscriptionTier } from '@/lib/types';
 import { useLanguage, tr } from '@/lib/i18n';
 
 const TIER_ICONS: Record<SubscriptionTier, string> = {
-  free: 'sunny-outline',
+  free: 'home-outline',
   basic: 'star-outline',
   premium: 'diamond-outline',
 };

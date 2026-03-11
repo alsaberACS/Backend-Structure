@@ -60,7 +60,7 @@ function generateId(): string {
 }
 
 const SIMULATED_USERS = [
-  'Noor', 'Layla', 'Ahmed', 'Sara', 'Omar', 'Hana', 'Yusuf', 'Dina',
+  'Layla', 'Ahmed', 'Sara', 'Omar', 'Hana', 'Yusuf', 'Dina', 'Reem',
   'Khalid', 'Maryam', 'Rami', 'Fatima', 'Ali', 'Zahra', 'Tariq',
 ];
 
@@ -183,8 +183,8 @@ function generateNotifications(): AppNotification[] {
     {
       id: 'notif_welcome',
       userId: '',
-      title: 'Welcome to Noor',
-      body: 'Your safe space for support and healing. Start with a daily check-in.',
+      title: 'Welcome to Nestled',
+      body: 'Your safe space to feel held and understood. Start with a daily check-in.',
       createdAt: now - 3600000,
       read: false,
     },
@@ -501,7 +501,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       id: generateId(),
       roomId: supportRoomId,
       senderId: 'system',
-      senderName: 'Noor',
+      senderName: 'Nestled',
       body: `Support circle created. This is a safe space to share and connect. This thread will be available for ${ttlHours} hours.`,
       createdAt: Date.now(),
       flagged: false,
@@ -599,7 +599,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       id: generateId(),
       roomId: privateRoomId,
       senderId: 'system',
-      senderName: 'Noor',
+      senderName: 'Nestled',
       body: 'Your message has been sent to the therapist. You will receive a reply at the earliest convenience. This is an asynchronous conversation \u2014 you do not need to stay online.',
       createdAt: Date.now() + 1,
       flagged: false,

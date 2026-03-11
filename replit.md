@@ -1,7 +1,7 @@
-# Noor (نور) - Mental Health Peer Support App
+# Nestled — Mental Health Peer Support App
 
 ## Overview
-Noor (نور — meaning "Light" in Arabic) is a mental health peer-support and therapist-matching mobile app built with Expo (React Native) and Express backend. Full bilingual Arabic/English support with RTL layout. The name and branding evoke hope, warmth, and light.
+Nestled is a mental health peer-support and therapist-matching mobile app built with Expo (React Native) and Express backend. Full bilingual Arabic/English support with RTL layout. The name evokes safety, warmth, and the feeling of being held and understood.
 
 ## Architecture
 - **Frontend**: Expo Router (file-based routing), React Native, TypeScript
@@ -15,7 +15,7 @@ Noor (نور — meaning "Light" in Arabic) is a mental health peer-support and 
 - **Bilingual (Arabic/English)**: Full i18n system with RTL support — all screens, components, notifications translated. Language selectable at onboarding and toggleable in profile.
 - **Daily Mood Check-ins**: 7 moods with face emojis (Calm😌, Hopeful😊, Anxious😰, Overwhelmed😖, Lonely😔, Sad😢, Angry😡) with topic, intensity (1-3), and optional reflection
 - **Streak System**: Daily check-in streaks tracked (currentStreak, longestStreak, lastCheckinDate). Milestone notifications at 3, 7, 14, 30, 60, 100 days. Flame icon display on home screen.
-- **Daily Affirmations**: 30+ bilingual affirmations rotating daily. Gradient card on home screen with sparkle emoji.
+- **Daily Affirmations**: 384 unique bilingual affirmations rotating daily (full year coverage). Gradient card on home screen with sparkle emoji.
 - **Weekly Mood Tracking**: Shows last 7 check-ins with emoji + colored dot + 3-letter day name (Mon, Tue, etc.)
 - **Monthly Mood Tracking**: Calendar grid showing emoji for each day of the month, accessible via modal from weekly view
 - **Emoji Reactions**: 4 reaction emojis (❤️🤲🤗💪) on messages. Tap to react, reactions display with counts. Persisted to AsyncStorage.
@@ -36,8 +36,8 @@ Noor (نور — meaning "Light" in Arabic) is a mental health peer-support and 
 ## i18n System
 - `lib/i18n.ts`: Translation dictionary with `useLanguage()` hook returning `{ language, setLanguage, t, isRTL }`
 - `tr(entry, language)`: Null-safe translation helper, falls back to English
-- Language key: `@noor_language` in AsyncStorage
-- Storage keys: `@noor_user`, `@noor_checkins`, `@noor_rooms`, `@noor_messages`, etc.
+- Language key: `@nestled_language` in AsyncStorage
+- Storage keys: `@nestled_user`, `@nestled_checkins`, `@nestled_rooms`, `@nestled_messages`, etc.
 - RTL: `isRTL` from `useLanguage()` — applies textAlign, flexDirection, arrow/chevron icon flipping
 - Onboarding: Integrated language toggle pill on welcome screen (EN / عربي)
 - Profile: Language toggle button (English / العربية)
@@ -50,7 +50,7 @@ Noor (نور — meaning "Light" in Arabic) is a mental health peer-support and 
 ```
 app/
   _layout.tsx           # Root layout with providers
-  onboarding.tsx        # Language selection + welcome + username creation (sun logo)
+  onboarding.tsx        # Language selection + welcome + username creation (home/nest logo)
   checkin.tsx           # Daily mood check-in (formSheet)
   plans.tsx             # Subscription plans screen (Free/Basic/Premium)
   room/[id].tsx         # Chat room screen with reactions, helpful tags, Enter-to-send
@@ -77,33 +77,34 @@ contexts/
 lib/
   types.ts              # Types, constants, plans, categories, moods, topics, badges
   i18n.ts               # Translation dictionary + useLanguage hook + tr() helper
-  affirmations.ts       # 30+ bilingual daily affirmations
+  affirmations.ts       # 384 unique bilingual daily affirmations (full year)
   moderation.ts         # Content moderation (keyword scanning, crisis banner)
   storage.ts            # AsyncStorage helpers (STREAK, REPUTATION, MESSAGES keys)
   query-client.ts       # React Query client
 
 constants/
-  colors.ts             # Theme colors (warm golden/amber/cream/sage palette — NO dark navy)
+  colors.ts             # Theme colors (warm peach/rose/sage palette — NO dark navy)
 ```
 
-## Theme Colors (Bright & Hopeful)
-- Primary: #E8A84C (warm golden amber)
-- Warm: #F5A623 (bright golden — buttons, CTAs)
-- Warm Gradient: #F5C76E → #F0A848 → #E89430 (header gradients)
-- Accent: #E8756D (warm coral)
-- Secondary: #8BA888 (soft sage green)
-- Sky: #5BA3D9 (soft sky blue accent)
-- Background: #FFF8F0 (warm cream — brighter than before)
-- Surface: #FFFDF9 (warm white)
-- NO dark navy — all headers/buttons use warm golden gradients or bright amber
-- Mood colors: calm=#8BA888, hopeful=#A3BDA0, anxious=#D4B85E, overwhelmed=#D4915E, lonely=#8BA0B8, sad=#9B8FC7, angry=#C95F5F
-- Design: Hopeful, bright, warm aesthetic. Sun (☀️) logo. Golden header gradients. Amber buttons. Cream backgrounds. Emojis throughout UI.
+## Theme Colors (Warm, Safe, Nestled)
+- Primary: #D4756B (soft warm rose)
+- Warm: #D4756B (rose — buttons, CTAs)
+- Warm Gradient: #F5C4BC → #E8A093 → #D4756B (header gradients, peach to rose)
+- Accent: #E8956A (warm peach/apricot)
+- Secondary: #7A9E78 (muted sage green)
+- Sky: #7A9EA8 (soft teal blue accent)
+- Background: #FFF7F5 (warm white with faint peach)
+- Surface: #FFFBFA (warm white)
+- NO dark navy — all headers/buttons use warm peach-to-rose gradients
+- Mood colors: calm=#7A9E78, hopeful=#96B894, anxious=#D4B85E, overwhelmed=#D4915E, lonely=#8BA0B8, sad=#9B8FC7, angry=#C95F5F
 
 ## Branding
-- **Name**: Noor (نور) — "Light" in Arabic
-- **Logo**: Sun icon (Ionicons `sunny`) in golden/white
-- **Tagline**: EN: "Your light towards healing and hope" / AR: "نورك نحو الشفاء والأمل"
-- **Tone**: Hopeful, warm, bright — intentionally avoids dark/depressive colors
+- **Name**: Nestled — means feeling safe, held, and at home
+- **Logo**: Home icon (Ionicons `home`) nestled in soft leaves — on gradient backgrounds
+- **Icon**: White house cradled in soft rose/sage/cream petals on a warm peach gradient
+- **Tagline**: EN: "A safe place to feel held and understood" / AR: "مكان آمن لتشعر بالدعم والفهم"
+- **Tone**: Safe, warm, nurturing — intentionally avoids dark/depressive colors
+- **Bundle ID**: com.nestled.app
 
 ## Workflows
 - `Start Backend`: `npm run server:dev` (Express on port 5000)

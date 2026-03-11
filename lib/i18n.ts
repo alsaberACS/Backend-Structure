@@ -5,12 +5,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type Language = 'en' | 'ar';
 
-const LANGUAGE_KEY = '@noor_language';
+const LANGUAGE_KEY = '@nestled_language';
 
 const translations = {
   onboarding: {
-    appName: { en: 'Noor', ar: 'نور' },
-    tagline: { en: 'Your light towards healing and hope', ar: 'نورك نحو الشفاء والأمل' },
+    appName: { en: 'Nestled', ar: 'Nestled' },
+    tagline: { en: 'A safe place to feel held and understood', ar: 'مكان آمن لتشعر بالدعم والفهم' },
     getStarted: { en: 'Get Started', ar: 'ابدأ الآن' },
     disclaimer: { en: 'Anonymous by default. No personal info required.', ar: 'مجهول الهوية افتراضيًا. لا حاجة لمعلومات شخصية.' },
     chooseUsername: { en: 'Choose a username', ar: 'اختر اسم مستخدم' },

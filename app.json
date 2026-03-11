@@ -1,26 +1,26 @@
 {
   "expo": {
-    "name": "Noor",
-    "slug": "noor",
+    "name": "Nestled",
+    "slug": "nestled",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "noor",
+    "scheme": "nestled",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FFF8F0"
+      "backgroundColor": "#FFF7F5"
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.noor.app"
+      "bundleIdentifier": "com.nestled.app"
     },
     "android": {
-      "package": "com.noor.app",
+      "package": "com.nestled.app",
       "adaptiveIcon": {
-        "backgroundColor": "#FFF8F0",
+        "backgroundColor": "#FFF7F5",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"

@@ -55,7 +55,7 @@ export default function OnboardingScreen() {
     return (
       <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
         <LinearGradient
-          colors={[Colors.warmGradientStart, Colors.warmGradientMid, Colors.warmGradientEnd]}
+          colors={[Colors.warmGradientStart, Colors.warmGradientMid, Colors.warmGradientEnd] as const}
           style={styles.heroGradient}
         >
           <View style={styles.langToggle}>
@@ -75,10 +75,9 @@ export default function OnboardingScreen() {
 
           <View style={styles.logoArea}>
             <View style={styles.logoGlow}>
-              <Ionicons name="sunny" size={42} color="#FFF" />
+              <Ionicons name="home" size={42} color="#FFF" />
             </View>
-            <Text style={styles.appName}>Noor</Text>
-            <Text style={styles.appNameAr}>نور</Text>
+            <Text style={styles.appName}>Nestled</Text>
             <Text style={[styles.tagline, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.tagline, language)}</Text>
           </View>
         </LinearGradient>
@@ -86,7 +85,7 @@ export default function OnboardingScreen() {
         <View style={styles.contentArea}>
           <View style={styles.featureStrip}>
             {[
-              { icon: 'sunny-outline' as const, label: tr(t.onboarding.featureDailyCheckins, language), color: Colors.primary },
+              { icon: 'sparkles-outline' as const, label: tr(t.onboarding.featureDailyCheckins, language), color: Colors.primary },
               { icon: 'chatbubbles-outline' as const, label: tr(t.onboarding.featureSupportRooms, language), color: Colors.secondary },
               { icon: 'shield-checkmark-outline' as const, label: tr(t.onboarding.featureSafeAnonymous, language), color: Colors.sky },
             ].map((f, i) => (
@@ -109,7 +108,7 @@ export default function OnboardingScreen() {
             ]}
             testID="get-started-btn"
           >
-            <Text style={styles.primaryBtnText}>{tr(t.onboarding.getStarted, language)} ☀️</Text>
+            <Text style={styles.primaryBtnText}>{tr(t.onboarding.getStarted, language)} 🏡</Text>
           </Pressable>
           <Text style={[styles.disclaimer, isRTL && { textAlign: 'right' }]}>
             {tr(t.onboarding.disclaimer, language)}
