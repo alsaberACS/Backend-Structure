@@ -223,6 +223,14 @@ export default function RoomScreen() {
             placeholderTextColor={Colors.textTertiary}
             multiline
             maxLength={500}
+            blurOnSubmit={false}
+            onKeyPress={(e) => {
+              if (Platform.OS === 'web' && e.nativeEvent.key === 'Enter' && !(e.nativeEvent as any).shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+            onSubmitEditing={handleSend}
             testID="message-input"
           />
           <Pressable
