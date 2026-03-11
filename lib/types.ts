@@ -201,7 +201,7 @@ export const ROOM_CATEGORIES = [
   { key: 'family', label: 'Family Issues', labelAr: 'قضايا عائلية', icon: 'people' as const },
   { key: 'university', label: 'University Stress', labelAr: 'ضغط الجامعة', icon: 'school' as const },
   { key: 'bullying', label: 'Bullying', labelAr: 'التنمر', icon: 'shield' as const },
-  { key: 'grief', label: 'Grief', labelAr: 'الحزن', icon: 'leaf' as const },
+  { key: 'grief', label: 'Grief', labelAr: 'الحزن', icon: 'heart-half' as const },
 ] as const;
 
 export const MOODS: { key: MoodType; label: string; labelAr: string; emoji: string; color: string }[] = [

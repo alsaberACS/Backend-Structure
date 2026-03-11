@@ -28,7 +28,7 @@ function formatHour(h: number, isArabic: boolean): string {
 }
 
 const TIER_ICONS: Record<string, string> = {
-  free: 'leaf-outline',
+  free: 'sunny-outline',
   basic: 'star-outline',
   premium: 'diamond-outline',
 };
@@ -59,7 +59,7 @@ export default function ProfileScreen() {
   const subscription = user.subscription || 'free';
   const currentPlan = SUBSCRIPTION_PLANS.find(p => p.tier === subscription);
   const tierColor = TIER_COLORS[subscription] || Colors.success;
-  const tierIcon = TIER_ICONS[subscription] || 'leaf-outline';
+  const tierIcon = TIER_ICONS[subscription] || 'sunny-outline';
 
   const planName = language === 'ar' ? (currentPlan?.nameAr || 'مجاني') : (currentPlan?.name || 'Free');
   const planPrice = language === 'ar' ? (currentPlan?.priceAr || 'مجاني') : (currentPlan?.price || '$0/mo');

@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Sukoon",
-    "slug": "sukoon",
+    "name": "Noor",
+    "slug": "noor",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "sukoon",
+    "scheme": "noor",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {

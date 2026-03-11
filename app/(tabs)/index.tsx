@@ -21,6 +21,7 @@ export default function HomeScreen() {
   const { language, t, isRTL } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const affirmation = getDailyAffirmation();
+  const [showMonthlyMood, setShowMonthlyMood] = useState(false);
 
   React.useEffect(() => {
     if (!user) {
@@ -47,11 +48,31 @@ export default function HomeScreen() {
 
   const last7 = checkins.slice(0, 7).reverse();
 
+  const last30 = checkins.slice(0, 30).reverse();
+
   function getGreeting(): string {
     const h = new Date().getHours();
     if (h < 12) return tr(t.home.goodMorning, language);
     if (h < 17) return tr(t.home.goodAfternoon, language);
     return tr(t.home.goodEvening, language);
+  }
+
+  function getMonthlyGrid() {
+    const today = new Date();
+    const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    const grid: Array<{ day: number; mood: typeof MOODS[number] | null }> = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const checkin = checkins.find(c => {
+        const cDate = new Date(c.createdAt);
+        return cDate.getFullYear() === today.getFullYear() &&
+          cDate.getMonth() === today.getMonth() &&
+          cDate.getDate() === d;
+      });
+      const moodInfo = checkin ? MOODS.find(m => m.key === checkin.mood) || null : null;
+      grid.push({ day: d, mood: moodInfo });
+    }
+    return { grid, monthName: today.toLocaleDateString(language === 'ar' ? 'ar' : 'en', { month: 'long', year: 'numeric' }) };
   }
 
   const [showTherapistConsent, setShowTherapistConsent] = useState(false);
@@ -127,6 +148,8 @@ export default function HomeScreen() {
 
   const rtlText = isRTL ? { textAlign: 'right' as const } : {};
 
+  const { grid: monthlyGrid, monthName } = getMonthlyGrid();
+
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <ScrollView
@@ -134,18 +157,18 @@ export default function HomeScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
       >
         <LinearGradient
-          colors={[Colors.navy, Colors.navyLight, 'transparent']}
+          colors={[Colors.warmGradientStart, Colors.warmGradientMid, Colors.warmGradientEnd + '00']}
           style={styles.headerGradient}
         >
           <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
             <View>
-              <Text style={[styles.greeting, rtlText]}>{greeting},</Text>
+              <Text style={[styles.greeting, rtlText]}>{greeting} 👋</Text>
               <Text style={[styles.username, rtlText]}>{user.username}</Text>
             </View>
             <View style={styles.headerRight}>
               {streakData.currentStreak > 0 && (
                 <View style={[styles.streakPill, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <Ionicons name="flame" size={16} color={Colors.primary} />
+                  <Text style={{ fontSize: 14 }}>🔥</Text>
                   <Text style={styles.streakText}>{streakData.currentStreak}</Text>
                 </View>
               )}
@@ -178,25 +201,25 @@ export default function HomeScreen() {
             testID="checkin-cta"
           >
             <LinearGradient
-              colors={[Colors.navy, Colors.navyMuted]}
+              colors={[Colors.warm, Colors.warmDark]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={[styles.checkinCta, isRTL && { flexDirection: 'row-reverse' }]}
             >
               <View style={styles.ctaIconWrap}>
-                <Ionicons name="heart" size={28} color={Colors.primary} />
+                <Text style={{ fontSize: 28 }}>💛</Text>
               </View>
               <View style={styles.ctaContent}>
                 <Text style={[styles.ctaTitle, rtlText]}>{tr(t.home.howAreYouFeeling, language)}</Text>
                 <Text style={[styles.ctaSubtitle, rtlText]}>{tr(t.home.takeAMoment, language)}</Text>
               </View>
-              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="rgba(255,255,255,0.4)" />
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="rgba(255,255,255,0.5)" />
             </LinearGradient>
           </Pressable>
         ) : (
           <View style={styles.todayCard}>
             <View style={[styles.todayHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Ionicons name="checkmark-circle" size={20} color={Colors.secondary} />
+              <Text style={{ fontSize: 18 }}>✅</Text>
               <Text style={[styles.todayTitle, rtlText]}>{tr(t.home.todayCheckinComplete, language)}</Text>
             </View>
             <View style={[styles.todayMoodRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -220,16 +243,21 @@ export default function HomeScreen() {
 
         {last7.length > 1 && (
           <View style={styles.moodTrendCard}>
-            <Text style={[styles.moodTrendLabel, rtlText]}>{tr(t.home.weeklyMood, language)}</Text>
+            <View style={[styles.moodTrendHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.moodTrendLabel, rtlText]}>{tr(t.home.weeklyMood, language)}</Text>
+              <Pressable onPress={() => setShowMonthlyMood(true)} style={styles.monthlyBtn}>
+                <Text style={styles.monthlyBtnText}>{tr(t.home.monthlyMood, language)}</Text>
+              </Pressable>
+            </View>
             <View style={[styles.moodDots, isRTL && { flexDirection: 'row-reverse' }]}>
               {last7.map((c, i) => {
                 const mInfo = MOODS.find(m => m.key === c.mood);
+                const dayName = new Date(c.createdAt).toLocaleDateString(language === 'ar' ? 'ar' : 'en', { weekday: 'short' });
                 return (
                   <View key={i} style={styles.moodDotCol}>
+                    <Text style={{ fontSize: 20 }}>{mInfo?.emoji || '😶'}</Text>
                     <View style={[styles.moodDot, { backgroundColor: mInfo?.color || Colors.textTertiary }]} />
-                    <Text style={styles.moodDotDay}>
-                      {new Date(c.createdAt).toLocaleDateString(language === 'ar' ? 'ar' : 'en', { weekday: 'narrow' })}
-                    </Text>
+                    <Text style={styles.moodDotDay}>{dayName}</Text>
                   </View>
                 );
               })}
@@ -244,7 +272,7 @@ export default function HomeScreen() {
           style={styles.affirmationCard}
         >
           <View style={[styles.affirmationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="sparkles" size={14} color={Colors.primary} />
+            <Text style={{ fontSize: 14 }}>✨</Text>
             <Text style={[styles.affirmationLabel, rtlText]}>
               {tr(t.home.dailyAffirmation, language)}
             </Text>
@@ -260,7 +288,7 @@ export default function HomeScreen() {
         >
           <View style={[styles.planBadge, isRTL && { flexDirection: 'row-reverse' }]}>
             <Ionicons
-              name={user.subscription === 'free' ? 'leaf-outline' : user.subscription === 'basic' ? 'star-outline' : 'diamond-outline'}
+              name={user.subscription === 'free' ? 'sunny-outline' : user.subscription === 'basic' ? 'star-outline' : 'diamond-outline'}
               size={14}
               color={Colors.primary}
             />
@@ -286,7 +314,7 @@ export default function HomeScreen() {
               ]}
             >
               <LinearGradient
-                colors={[Colors.secondary + '20', Colors.secondary + '08']}
+                colors={[Colors.secondary + '25', Colors.secondary + '0A']}
                 style={styles.actionGradient}
               >
                 <Ionicons name="chatbubbles" size={22} color={Colors.secondary} />
@@ -303,7 +331,7 @@ export default function HomeScreen() {
               ]}
             >
               <LinearGradient
-                colors={[Colors.accent + '20', Colors.accent + '08']}
+                colors={[Colors.accent + '25', Colors.accent + '0A']}
                 style={styles.actionGradient}
               >
                 <Ionicons name="mail" size={22} color={Colors.accent} />
@@ -390,6 +418,41 @@ export default function HomeScreen() {
       </ScrollView>
 
       <Modal
+        visible={showMonthlyMood}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowMonthlyMood(false)}
+      >
+        <View style={styles.monthlyOverlay}>
+          <View style={[styles.monthlySheet, { paddingBottom: insets.bottom + 16 }]}>
+            <View style={styles.monthlySheetHeader}>
+              <Text style={styles.monthlyTitle}>{tr(t.home.monthlyMood, language)}</Text>
+              <Text style={styles.monthlySubtitle}>{monthName}</Text>
+            </View>
+            <View style={styles.monthlyGrid}>
+              {monthlyGrid.map((item, idx) => (
+                <View key={idx} style={styles.monthlyCell}>
+                  <Text style={styles.monthlyCellDay}>{item.day}</Text>
+                  <Text style={{ fontSize: 18 }}>{item.mood?.emoji || '·'}</Text>
+                </View>
+              ))}
+            </View>
+            <View style={styles.monthlyLegend}>
+              {MOODS.map((m) => (
+                <View key={m.key} style={styles.legendItem}>
+                  <Text style={{ fontSize: 12 }}>{m.emoji}</Text>
+                  <Text style={styles.legendLabel}>{tr(t.moods[m.key as keyof typeof t.moods], language)}</Text>
+                </View>
+              ))}
+            </View>
+            <Pressable onPress={() => setShowMonthlyMood(false)} style={styles.monthlyCloseBtn}>
+              <Text style={styles.monthlyCloseBtnText}>{tr(t.home.ok, language)}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
         visible={showTherapistConsent}
         animationType="slide"
         transparent
@@ -443,7 +506,7 @@ export default function HomeScreen() {
               ]}
               testID="send-therapist-message"
             >
-              <Ionicons name="send" size={18} color={Colors.textInverse} />
+              <Ionicons name="send" size={18} color="#FFF" />
               <Text style={styles.messageFormSendText}>
                 {sendingMessage ? tr(t.home.sending, language) : tr(t.home.sendMessage, language)}
               </Text>
@@ -492,32 +555,32 @@ const styles = StyleSheet.create({
   greeting: {
     fontSize: 14,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.6)',
+    color: 'rgba(255,255,255,0.75)',
   },
   username: {
     fontSize: 24,
     fontFamily: 'Inter_700Bold',
-    color: Colors.textInverse,
+    color: '#FFF',
     marginTop: 2,
   },
   avatarBtn: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: 'rgba(212, 145, 94, 0.2)',
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
     fontSize: 17,
     fontFamily: 'Inter_700Bold',
-    color: Colors.primary,
+    color: '#FFF',
   },
   streakPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(212, 145, 94, 0.15)',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
@@ -525,7 +588,7 @@ const styles = StyleSheet.create({
   streakText: {
     fontSize: 14,
     fontFamily: 'Inter_700Bold',
-    color: Colors.primary,
+    color: '#FFF',
   },
   pulseRow: {
     flexDirection: 'row',
@@ -557,7 +620,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: 'rgba(212, 145, 94, 0.15)',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -568,12 +631,12 @@ const styles = StyleSheet.create({
   ctaTitle: {
     fontSize: 17,
     fontFamily: 'Inter_600SemiBold',
-    color: Colors.textInverse,
+    color: '#FFF',
   },
   ctaSubtitle: {
     fontSize: 13,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.55)',
+    color: 'rgba(255,255,255,0.7)',
   },
   todayCard: {
     backgroundColor: Colors.surface,
@@ -620,17 +683,31 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderRadius: 16,
     padding: 16,
-    gap: 12,
+    gap: 14,
     marginHorizontal: 20,
     borderWidth: 1,
     borderColor: Colors.borderLight,
   },
+  moodTrendHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   moodTrendLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: 'Inter_600SemiBold',
-    color: Colors.textSecondary,
-    textTransform: 'uppercase' as const,
-    letterSpacing: 0.5,
+    color: Colors.text,
+  },
+  monthlyBtn: {
+    backgroundColor: Colors.primaryMuted,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  monthlyBtnText: {
+    fontSize: 11,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.primaryDark,
   },
   moodDots: {
     flexDirection: 'row',
@@ -639,17 +716,17 @@ const styles = StyleSheet.create({
   },
   moodDotCol: {
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
   },
   moodDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
   },
   moodDotDay: {
-    fontSize: 10,
+    fontSize: 11,
     fontFamily: 'Inter_500Medium',
-    color: Colors.textTertiary,
+    color: Colors.textSecondary,
   },
   affirmationCard: {
     borderRadius: 18,
@@ -792,7 +869,7 @@ const styles = StyleSheet.create({
   },
   disclaimerOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 26, 46, 0.6)',
+    backgroundColor: 'rgba(44, 37, 32, 0.5)',
     justifyContent: 'flex-end',
   },
   disclaimerSheet: {
@@ -844,7 +921,7 @@ const styles = StyleSheet.create({
   },
   messageFormSendBtn: {
     alignSelf: 'stretch',
-    backgroundColor: Colors.navy,
+    backgroundColor: Colors.warm,
     borderRadius: 14,
     paddingVertical: 16,
     flexDirection: 'row',
@@ -855,7 +932,7 @@ const styles = StyleSheet.create({
   messageFormSendText: {
     fontSize: 16,
     fontFamily: 'Inter_600SemiBold',
-    color: Colors.textInverse,
+    color: '#FFF',
   },
   messageFormCancelBtn: {
     paddingVertical: 12,
@@ -864,5 +941,82 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Inter_500Medium',
     color: Colors.textTertiary,
+  },
+  monthlyOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(44, 37, 32, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  monthlySheet: {
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    gap: 16,
+  },
+  monthlySheetHeader: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  monthlyTitle: {
+    fontSize: 18,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.text,
+  },
+  monthlySubtitle: {
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+  },
+  monthlyGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+    justifyContent: 'flex-start',
+  },
+  monthlyCell: {
+    width: '13%' as any,
+    aspectRatio: 1,
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 1,
+  },
+  monthlyCellDay: {
+    fontSize: 9,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.textTertiary,
+  },
+  monthlyLegend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    justifyContent: 'center',
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: Colors.surfaceElevated,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  legendLabel: {
+    fontSize: 10,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.textSecondary,
+  },
+  monthlyCloseBtn: {
+    backgroundColor: Colors.warm,
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  monthlyCloseBtnText: {
+    fontSize: 16,
+    fontFamily: 'Inter_600SemiBold',
+    color: '#FFF',
   },
 });

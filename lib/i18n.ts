@@ -5,12 +5,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type Language = 'en' | 'ar';
 
-const LANGUAGE_KEY = '@sukoon_language';
+const LANGUAGE_KEY = '@noor_language';
 
 const translations = {
   onboarding: {
-    appName: { en: 'Sukoon', ar: 'سكون' },
-    tagline: { en: 'Your safe space for support and healing', ar: 'مساحتك الآمنة للدعم والشفاء' },
+    appName: { en: 'Noor', ar: 'نور' },
+    tagline: { en: 'Your light towards healing and hope', ar: 'نورك نحو الشفاء والأمل' },
     getStarted: { en: 'Get Started', ar: 'ابدأ الآن' },
     disclaimer: { en: 'Anonymous by default. No personal info required.', ar: 'مجهول الهوية افتراضيًا. لا حاجة لمعلومات شخصية.' },
     chooseUsername: { en: 'Choose a username', ar: 'اختر اسم مستخدم' },
@@ -37,19 +37,19 @@ const translations = {
     howAreYouFeeling: { en: 'How are you feeling?', ar: 'كيف تشعر؟' },
     takeAMoment: { en: 'Take a moment to check in with yourself', ar: 'خذ لحظة لتتفقد نفسك' },
     todayCheckinComplete: { en: "Today's check-in complete", ar: 'تم تسجيل اليوم' },
-    quickActions: { en: 'Quick Actions', ar: 'إجراءات سريعة' },
-    joinRoom: { en: 'Join a Room', ar: 'انضم لغرفة' },
+    quickActions: { en: '⚡ Quick Actions', ar: '⚡ إجراءات سريعة' },
+    joinRoom: { en: '💬 Join a Room', ar: '💬 انضم لغرفة' },
     categories: { en: 'categories', ar: 'فئات' },
-    messageTherapist: { en: 'Message Therapist', ar: 'مراسلة معالج' },
+    messageTherapist: { en: '📩 Message Therapist', ar: '📩 مراسلة معالج' },
     upgradeRequired: { en: 'Upgrade required', ar: 'ترقية مطلوبة' },
     messagesLeft: { en: 'messages left', ar: 'رسائل متبقية' },
     unlimited: { en: 'Unlimited', ar: 'غير محدود' },
-    therapistConversations: { en: 'Therapist Conversations', ar: 'محادثات المعالج' },
+    therapistConversations: { en: '🩺 Therapist Conversations', ar: '🩺 محادثات المعالج' },
     asyncConversation: { en: 'Async conversation', ar: 'محادثة غير متزامنة' },
-    activeSupportThreads: { en: 'Active Support Threads', ar: 'سلاسل الدعم النشطة' },
+    activeSupportThreads: { en: '🤝 Active Support Threads', ar: '🤝 سلاسل الدعم النشطة' },
     expiresIn: { en: 'Expires in', ar: 'ينتهي خلال' },
     expired: { en: 'Expired', ar: 'منتهي' },
-    recentCheckins: { en: 'Recent Check-ins', ar: 'آخر التسجيلات' },
+    recentCheckins: { en: '📝 Recent Check-ins', ar: '📝 آخر التسجيلات' },
     plan: { en: 'Plan', ar: 'الخطة' },
     upgradeForTherapist: { en: 'Upgrade for therapist access', ar: 'قم بالترقية للوصول للمعالج' },
     managePlan: { en: 'Manage plan', ar: 'إدارة الخطة' },
@@ -67,12 +67,14 @@ const translations = {
     upgrade: { en: 'Upgrade', ar: 'ترقية' },
     ok: { en: 'OK', ar: 'حسنًا' },
     dayStreak: { en: 'day streak', ar: 'يوم متتالي' },
-    dailyAffirmation: { en: 'Daily Affirmation', ar: 'تأكيد يومي' },
+    dailyAffirmation: { en: '✨ Daily Affirmation', ar: '✨ تأكيد يومي' },
     streakMilestone: { en: 'day streak!', ar: 'يوم متتالي!' },
     streakMilestoneBody: { en: "You've checked in", ar: 'لقد سجلت' },
     streakDaysInRow: { en: 'days in a row. Keep going!', ar: 'أيام متتالية. استمر!' },
     peopleSharing: { en: 'people sharing right now', ar: 'شخص يشاركون الآن' },
-    weeklyMood: { en: 'Weekly Mood', ar: 'المزاج الأسبوعي' },
+    weeklyMood: { en: '📊 Weekly Mood', ar: '📊 المزاج الأسبوعي' },
+    monthlyMood: { en: '📅 Monthly Mood', ar: '📅 المزاج الشهري' },
+    noMoodData: { en: 'Check in daily to see your mood journey', ar: 'سجّل يوميًا لرؤية رحلة مزاجك' },
   },
   rooms: {
     title: { en: 'Support Rooms', ar: 'غرف الدعم' },

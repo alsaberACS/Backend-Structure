@@ -55,7 +55,7 @@ export default function OnboardingScreen() {
     return (
       <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
         <LinearGradient
-          colors={[Colors.navy, Colors.navyLight, Colors.navy + 'E0']}
+          colors={[Colors.warmGradientStart, Colors.warmGradientMid, Colors.warmGradientEnd]}
           style={styles.heroGradient}
         >
           <View style={styles.langToggle}>
@@ -75,10 +75,10 @@ export default function OnboardingScreen() {
 
           <View style={styles.logoArea}>
             <View style={styles.logoGlow}>
-              <Ionicons name="leaf" size={40} color={Colors.primary} />
+              <Ionicons name="sunny" size={42} color="#FFF" />
             </View>
-            <Text style={styles.appName}>Sukoon</Text>
-            <Text style={styles.appNameAr}>سكون</Text>
+            <Text style={styles.appName}>Noor</Text>
+            <Text style={styles.appNameAr}>نور</Text>
             <Text style={[styles.tagline, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.tagline, language)}</Text>
           </View>
         </LinearGradient>
@@ -88,7 +88,7 @@ export default function OnboardingScreen() {
             {[
               { icon: 'sunny-outline' as const, label: tr(t.onboarding.featureDailyCheckins, language), color: Colors.primary },
               { icon: 'chatbubbles-outline' as const, label: tr(t.onboarding.featureSupportRooms, language), color: Colors.secondary },
-              { icon: 'shield-checkmark-outline' as const, label: tr(t.onboarding.featureSafeAnonymous, language), color: Colors.accent },
+              { icon: 'shield-checkmark-outline' as const, label: tr(t.onboarding.featureSafeAnonymous, language), color: Colors.sky },
             ].map((f, i) => (
               <View key={i} style={styles.featureItem}>
                 <View style={[styles.featureIconSmall, { backgroundColor: f.color + '18' }]}>
@@ -109,7 +109,7 @@ export default function OnboardingScreen() {
             ]}
             testID="get-started-btn"
           >
-            <Text style={styles.primaryBtnText}>{tr(t.onboarding.getStarted, language)}</Text>
+            <Text style={styles.primaryBtnText}>{tr(t.onboarding.getStarted, language)} ☀️</Text>
           </Pressable>
           <Text style={[styles.disclaimer, isRTL && { textAlign: 'right' }]}>
             {tr(t.onboarding.disclaimer, language)}
@@ -127,7 +127,7 @@ export default function OnboardingScreen() {
         </Pressable>
 
         <View style={styles.usernameContent}>
-          <Text style={[styles.usernameTitle, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.chooseUsername, language)}</Text>
+          <Text style={[styles.usernameTitle, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.chooseUsername, language)} 🌟</Text>
           <Text style={[styles.usernameSubtitle, isRTL && { textAlign: 'right' }]}>
             {tr(t.onboarding.usernameHint, language)}
           </Text>
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   },
   langToggle: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(255,255,255,0.2)',
     borderRadius: 20,
     padding: 3,
     alignSelf: 'center',
@@ -196,15 +196,15 @@ const styles = StyleSheet.create({
     borderRadius: 17,
   },
   langPillActive: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.3)',
   },
   langPillText: {
     fontSize: 14,
     fontFamily: 'Inter_600SemiBold',
-    color: 'rgba(255,255,255,0.45)',
+    color: 'rgba(255,255,255,0.55)',
   },
   langPillTextActive: {
-    color: Colors.primary,
+    color: '#FFF',
   },
   logoArea: {
     alignItems: 'center',
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(212, 145, 94, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -222,19 +222,19 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: 38,
     fontFamily: 'Inter_700Bold',
-    color: Colors.textInverse,
+    color: '#FFF',
     letterSpacing: 1,
   },
   appNameAr: {
     fontSize: 28,
     fontFamily: 'Inter_600SemiBold',
-    color: 'rgba(255,255,255,0.6)',
+    color: 'rgba(255,255,255,0.75)',
     marginTop: -2,
   },
   tagline: {
     fontSize: 15,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.55)',
+    color: 'rgba(255,255,255,0.7)',
     textAlign: 'center',
     paddingHorizontal: 40,
     marginTop: 4,
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     alignSelf: 'stretch',
-    backgroundColor: Colors.navy,
+    backgroundColor: Colors.warm,
     borderRadius: 16,
     paddingVertical: 18,
     alignItems: 'center',
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontSize: 17,
     fontFamily: 'Inter_600SemiBold',
-    color: Colors.textInverse,
+    color: '#FFF',
   },
   disclaimer: {
     fontSize: 12,

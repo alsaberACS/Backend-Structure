@@ -1,17 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const KEYS = {
-  USER: '@sukoon_user',
-  CHECKINS: '@sukoon_checkins',
-  ROOMS: '@sukoon_rooms',
-  MESSAGES: '@sukoon_messages',
-  NOTIFICATIONS: '@sukoon_notifications',
-  CONSENTS: '@sukoon_consents',
-  BLOCKS: '@sukoon_blocks',
-  SUPPORT_REQUESTS: '@sukoon_support_requests',
-  THERAPIST_QUEUE: '@sukoon_therapist_queue',
-  REPUTATION: '@sukoon_reputation',
-  STREAK: '@sukoon_streak',
+  USER: '@noor_user',
+  CHECKINS: '@noor_checkins',
+  ROOMS: '@noor_rooms',
+  MESSAGES: '@noor_messages',
+  NOTIFICATIONS: '@noor_notifications',
+  CONSENTS: '@noor_consents',
+  BLOCKS: '@noor_blocks',
+  SUPPORT_REQUESTS: '@noor_support_requests',
+  THERAPIST_QUEUE: '@noor_therapist_queue',
+  REPUTATION: '@noor_reputation',
+  STREAK: '@noor_streak',
 };
 
 export async function getData<T>(key: string): Promise<T | null> {

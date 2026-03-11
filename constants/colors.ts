@@ -1,8 +1,8 @@
 const Colors = {
-  primary: '#D4915E',
-  primaryLight: '#E0A878',
-  primaryDark: '#B87A4A',
-  primaryMuted: 'rgba(212, 145, 94, 0.12)',
+  primary: '#E8A84C',
+  primaryLight: '#F0C078',
+  primaryDark: '#D49035',
+  primaryMuted: 'rgba(232, 168, 76, 0.12)',
 
   secondary: '#8BA888',
   secondaryLight: '#A3BDA0',
@@ -12,25 +12,31 @@ const Colors = {
   accentLight: '#F09A94',
   accentMuted: 'rgba(232, 117, 109, 0.12)',
 
-  navy: '#0F1A2E',
-  navyLight: '#1A2740',
-  navyMuted: '#243350',
+  warm: '#F5A623',
+  warmLight: '#FBBE5E',
+  warmDark: '#D4900E',
+  warmGradientStart: '#F5C76E',
+  warmGradientMid: '#F0A848',
+  warmGradientEnd: '#E89430',
 
-  background: '#F5F0E8',
-  surface: '#FEFCF8',
-  surfaceElevated: '#F0EAE0',
-  surfaceMuted: '#E8E2D8',
+  sky: '#5BA3D9',
+  skyLight: '#8AC4ED',
 
-  text: '#1C1917',
-  textSecondary: '#6B6560',
-  textTertiary: '#9E9590',
-  textInverse: '#FEFCF8',
+  background: '#FFF8F0',
+  surface: '#FFFDF9',
+  surfaceElevated: '#F5EFE5',
+  surfaceMuted: '#EDE7DD',
 
-  border: '#E0D8CC',
-  borderLight: '#EBE5DC',
+  text: '#2C2520',
+  textSecondary: '#7A7068',
+  textTertiary: '#A89888',
+  textInverse: '#FFFDF9',
+
+  border: '#E8DED0',
+  borderLight: '#F0E8DC',
 
   success: '#6B9E6B',
-  warning: '#D4915E',
+  warning: '#E8A84C',
   error: '#C95F5F',
 
   mood: {
@@ -55,11 +61,11 @@ const Colors = {
   },
 
   light: {
-    text: '#1C1917',
-    background: '#F5F0E8',
-    tint: '#D4915E',
-    tabIconDefault: '#9E9590',
-    tabIconSelected: '#D4915E',
+    text: '#2C2520',
+    background: '#FFF8F0',
+    tint: '#E8A84C',
+    tabIconDefault: '#A89888',
+    tabIconSelected: '#E8A84C',
   },
 };
 
