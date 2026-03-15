@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, ScrollView, StyleSheet, Platform,
+  View, Text, TextInput, Pressable, ScrollView, StyleSheet, Platform, Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,6 +47,15 @@ export default function CheckInScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.sheetHeader}>
+        <View style={styles.sheetBrand}>
+          <Image source={require('@/assets/images/icon.png')} style={styles.sheetLogo} resizeMode="contain" />
+          <Text style={styles.sheetBrandName}>Nestled</Text>
+        </View>
+        <Pressable onPress={() => router.back()} style={styles.closeBtn} hitSlop={12}>
+          <Ionicons name="close" size={22} color={Colors.textSecondary} />
+        </Pressable>
+      </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 16) }]}
@@ -168,6 +177,39 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
+  },
+  sheetBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sheetLogo: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  sheetBrandName: {
+    fontSize: 16,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.primary,
+    letterSpacing: -0.2,
+  },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scrollContent: {
     paddingHorizontal: 24,

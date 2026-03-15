@@ -50,7 +50,6 @@ export default function RoomsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
-        contentInsetAdjustmentBehavior="automatic"
       >
         <View style={styles.roomList}>
           {rooms.filter(r => r.roomType === 'group').map((room) => (
@@ -98,20 +97,21 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   header: {
+    backgroundColor: Colors.primary,
     paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 16,
+    paddingTop: 10,
+    paddingBottom: 28,
     gap: 4,
   },
   title: {
     fontSize: 26,
     fontFamily: 'Inter_700Bold',
-    color: Colors.text,
+    color: '#FFF',
   },
   subtitle: {
     fontSize: 14,
     fontFamily: 'Inter_400Regular',
-    color: Colors.textSecondary,
+    color: 'rgba(255,255,255,0.75)',
   },
   scrollContent: {
     paddingHorizontal: 20,

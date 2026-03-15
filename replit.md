@@ -101,8 +101,10 @@ constants/
 - **Mood colors**: calm=#6B9467, hopeful=#8AB587, anxious=#C8A84E, overwhelmed=#C87A4E, lonely=#7A90B0, sad=#8878B8, angry=#C04040
 
 ## Design System (Professional)
-- **Header style**: Solid brand color (#B85C6E) panels — home screen and profile screen headers
-- **Onboarding**: Solid brand color hero (top ~45%), white body with feature list, clean CTA
+- **Header style**: Solid brand color (#B85C6E) panels on ALL screens — home, rooms, notifications, profile, plans, room chat
+- **Home header**: Brand mark (32x32 logo icon) + "Nestled" wordmark on left, streak pill + avatar on right; greeting below
+- **Check-in sheet**: Custom header row with logo mark + "Nestled" in rose text + close button (formSheet presentation)
+- **Onboarding**: Solid brand color hero (top panel), white body with feature list, clean CTA
 - **Cards**: White background + subtle shadows (elevation 2-6) instead of border-only
 - **Tab bar**: Brand color active tint, clean icons
 - **Typography**: Inter font family — Inter_700Bold for headings, Inter_400Regular for body
@@ -110,9 +112,11 @@ constants/
 
 ## Branding
 - **Name**: Nestled — means feeling safe, held, and at home
-- **Logo**: Simple white cradle/nest mark on warm rose square — minimal, professional (Airbnb-style)
-- **App Icon**: assets/images/icon.png — white abstract nest/cradle shape on #B85C6E solid background
-- **Splash**: Brand color #B85C6E background with centered icon
+- **Logo**: N Mark — bold "N" lettermark with a bowl/cradle curve beneath; white on rose (#B85C6E); professional lettermark similar to Netflix/Airbnb approach
+- **Logo file**: assets/images/icon-final-Nmark.png → copied to icon.png, splash-icon.png, favicon.png
+- **Logo displayed in**: Onboarding hero, onboarding username step, home screen header, check-in sheet header
+- **App Icon**: assets/images/icon.png — N Mark logo
+- **Splash**: Brand color #B85C6E background with N Mark icon
 - **Tagline**: EN: "A safe place to feel held and understood" / AR: "مكان آمن لتشعر بالدعم والفهم"
 - **Tone**: Safe, warm, professional — inspired by Booking.com, Instagram, Airbnb design language
 - **Bundle ID**: com.nestled.app

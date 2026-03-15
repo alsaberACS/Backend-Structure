@@ -59,7 +59,7 @@ export default function PlansScreen() {
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={24} color={Colors.text} />
+          <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={24} color="#FFF" />
         </Pressable>
         <Text style={styles.headerTitle}>{tr(t.plans.title, language)}</Text>
         <View style={{ width: 36 }} />
@@ -151,8 +151,10 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: Colors.primary,
     paddingHorizontal: 16,
-    paddingBottom: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
     gap: 12,
   },
   backBtn: {
@@ -165,7 +167,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 20,
     fontFamily: 'Inter_700Bold',
-    color: Colors.text,
+    color: '#FFF',
     textAlign: 'center',
   },
   scrollContent: {

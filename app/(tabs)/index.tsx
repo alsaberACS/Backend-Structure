@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, Platform, Modal, Alert, TextInput,
+  View, Text, ScrollView, Pressable, StyleSheet, Platform, Modal, Alert, TextInput, Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -157,10 +157,14 @@ export default function HomeScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
       >
         <View style={styles.headerGradient}>
-          <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View>
-              <Text style={[styles.greeting, rtlText]}>{greeting}</Text>
-              <Text style={[styles.username, rtlText]}>{user.username}</Text>
+          <View style={[styles.brandRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.brandLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Image
+                source={require('@/assets/images/icon.png')}
+                style={styles.brandMark}
+                resizeMode="contain"
+              />
+              <Text style={styles.brandName}>Nestled</Text>
             </View>
             <View style={styles.headerRight}>
               {streakData.currentStreak > 0 && (
@@ -177,6 +181,9 @@ export default function HomeScreen() {
               </Pressable>
             </View>
           </View>
+          <Text style={[styles.greeting, rtlText]}>
+            {greeting}, <Text style={styles.username}>{user.username}</Text>
+          </Text>
         </View>
 
         {totalActive > 0 && (
@@ -527,13 +534,31 @@ const styles = StyleSheet.create({
   headerGradient: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 20,
-    paddingTop: 8,
+    paddingTop: 10,
     paddingBottom: 28,
+    gap: 12,
   },
-  header: {
+  brandRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  brandLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  brandMark: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  brandName: {
+    fontSize: 20,
+    fontFamily: 'Inter_700Bold',
+    color: '#FFF',
+    letterSpacing: -0.3,
   },
   headerRight: {
     flexDirection: 'row',
@@ -541,15 +566,14 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   greeting: {
-    fontSize: 14,
+    fontSize: 22,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(255,255,255,0.88)',
   },
   username: {
-    fontSize: 24,
+    fontSize: 22,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
-    marginTop: 2,
   },
   avatarBtn: {
     width: 42,
