@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, Platform,
+  View, Text, TextInput, Pressable, StyleSheet, Platform, Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -88,9 +88,11 @@ export default function OnboardingScreen() {
           </View>
 
           <View style={styles.logoArea}>
-            <View style={styles.logoMark}>
-              <Ionicons name="home" size={36} color="#FFF" />
-            </View>
+            <Image
+              source={require('@/assets/images/icon.png')}
+              style={styles.logoMark}
+              resizeMode="contain"
+            />
             <Text style={styles.appName}>Nestled</Text>
             <Text style={[styles.tagline, isRTL && { textAlign: 'right' as const }]}>
               {tr(t.onboarding.tagline, language)}
@@ -140,9 +142,11 @@ export default function OnboardingScreen() {
 
         <View style={styles.usernameContent}>
           <View style={[styles.usernameLogoRow, isRTL && { flexDirection: 'row-reverse' as const }]}>
-            <View style={styles.usernameLogoSmall}>
-              <Ionicons name="home" size={18} color={Colors.primary} />
-            </View>
+            <Image
+              source={require('@/assets/images/icon.png')}
+              style={styles.usernameLogoSmall}
+              resizeMode="contain"
+            />
             <Text style={styles.usernameAppName}>Nestled</Text>
           </View>
           <Text style={[styles.usernameTitle, isRTL && { textAlign: 'right' as const }]}>
@@ -231,12 +235,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   logoMark: {
-    width: 64,
-    height: 64,
+    width: 72,
+    height: 72,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
     marginBottom: 4,
   },
   appName: {
@@ -346,9 +348,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: Colors.primaryMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
   },
   usernameAppName: {
     fontSize: 15,
