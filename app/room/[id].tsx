@@ -1,7 +1,7 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View, Text, TextInput, Pressable, FlatList, StyleSheet, Platform,
-  KeyboardAvoidingView, Modal, Alert,
+  KeyboardAvoidingView, Modal, Alert, Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { useApp } from '@/contexts/AppContext';
 import { MessageBubble } from '@/components/MessageBubble';
 import { CrisisBanner } from '@/components/CrisisBanner';
 import { scanMessage } from '@/lib/moderation';
-import { ROOM_CATEGORIES, BADGES } from '@/lib/types';
+import { ROOM_CATEGORIES, BADGES, ROOM_PINNED_RESOURCES } from '@/lib/types';
 import type { Message, BadgeKey } from '@/lib/types';
 import { useLanguage, tr } from '@/lib/i18n';
 
@@ -21,13 +21,71 @@ export default function RoomScreen() {
   const insets = useSafeAreaInsets();
   const { language, t, isRTL } = useLanguage();
   const { user, messages, addMessage, rooms, blockUser, blockedUsers, reportContent, markMessageHelpful, addReaction, reputation } = useApp();
+
+  const room = rooms.find((r) => r.id === id);
+  const allRoomMessages = messages[id || ''] || [];
+  const roomMessages = allRoomMessages.filter(
+    (m) => !blockedUsers.includes(m.senderId) && !m.hidden
+  );
+  const catInfo = ROOM_CATEGORIES.find((c) => c.key === id);
+  const isSupport = room?.roomType === 'support_thread';
+  const isPrivate = room?.roomType === 'private';
+
   const [inputText, setInputText] = useState('');
   const [showCrisis, setShowCrisis] = useState(false);
   const [sending, setSending] = useState(false);
   const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [showPinned, setShowPinned] = useState(true);
+  const [typingUsers, setTypingUsers] = useState<string[]>([]);
+  const [aminaReviewing, setAminaReviewing] = useState(false);
+  const typingDot1 = useRef(new Animated.Value(0.3)).current;
+  const typingDot2 = useRef(new Animated.Value(0.3)).current;
+  const typingDot3 = useRef(new Animated.Value(0.3)).current;
   const flatListRef = useRef<FlatList>(null);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
+
+  const PEER_NAMES = ['Layla', 'Omar', 'Nour', 'Sana', 'Ziad', 'Aya'];
+
+  useEffect(() => {
+    if (!id) return;
+    const triggerTyping = () => {
+      if (Math.random() < 0.3) {
+        const name = PEER_NAMES[Math.floor(Math.random() * PEER_NAMES.length)];
+        setTypingUsers([name]);
+        setTimeout(() => setTypingUsers([]), 2200 + Math.random() * 1500);
+      }
+    };
+    const interval = setInterval(triggerTyping, 8000 + Math.random() * 6000);
+    return () => clearInterval(interval);
+  }, [id]);
+
+  useEffect(() => {
+    if (typingUsers.length === 0) return;
+    const pulse = (dot: Animated.Value, delay: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.timing(dot, { toValue: 1, duration: 400, useNativeDriver: true }),
+          Animated.timing(dot, { toValue: 0.3, duration: 400, useNativeDriver: true }),
+        ])
+      );
+    const a1 = pulse(typingDot1, 0);
+    const a2 = pulse(typingDot2, 150);
+    const a3 = pulse(typingDot3, 300);
+    a1.start(); a2.start(); a3.start();
+    return () => { a1.stop(); a2.stop(); a3.stop(); };
+  }, [typingUsers.length]);
+
+  const pinnedTips = ROOM_PINNED_RESOURCES[id || ''] || [];
+
+  useEffect(() => {
+    if (isPrivate) {
+      setAminaReviewing(true);
+      const t = setTimeout(() => setAminaReviewing(false), 12000);
+      return () => clearTimeout(t);
+    }
+  }, [isPrivate]);
 
   const REPORT_REASONS = [
     { key: 'harassment', label: tr(t.reportReasons.harassment, language) },
@@ -36,16 +94,6 @@ export default function RoomScreen() {
     { key: 'spam', label: tr(t.reportReasons.spam, language) },
     { key: 'other', label: tr(t.reportReasons.other, language) },
   ];
-
-  const room = rooms.find((r) => r.id === id);
-  const allRoomMessages = messages[id || ''] || [];
-  const roomMessages = allRoomMessages.filter(
-    (m) => !blockedUsers.includes(m.senderId) && !m.hidden
-  );
-  const catInfo = ROOM_CATEGORIES.find((c) => c.key === id);
-
-  const isSupport = room?.roomType === 'support_thread';
-  const isPrivate = room?.roomType === 'private';
 
   const getRoomLabel = () => {
     if (isSupport) return tr(t.room.supportThread, language);
@@ -191,6 +239,44 @@ export default function RoomScreen() {
         <CrisisBanner onDismiss={() => setShowCrisis(false)} />
       )}
 
+      {aminaReviewing && isPrivate && (
+        <View style={[styles.aminaBar, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={{ fontSize: 16 }}>👩‍⚕️</Text>
+          <Text style={[styles.aminaBarText, isRTL && { textAlign: 'right' }]}>
+            {language === 'ar' ? 'د. أمينة تراجع ملاحظاتك...' : 'Dr. Amina is reviewing your notes...'}
+          </Text>
+          <View style={styles.aminaBarDots}>
+            {[0, 1, 2].map(i => (
+              <View key={i} style={styles.aminaBarDot} />
+            ))}
+          </View>
+        </View>
+      )}
+
+      {pinnedTips.length > 0 && (
+        <Pressable
+          onPress={() => { setShowPinned(p => !p); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+          style={[styles.pinnedHeader, isRTL && { flexDirection: 'row-reverse' }]}
+        >
+          <Ionicons name="bookmark" size={14} color={Colors.primaryDark} />
+          <Text style={styles.pinnedHeaderText}>
+            {language === 'ar' ? 'موارد الغرفة' : 'Room Resources'}
+          </Text>
+          <Ionicons name={showPinned ? 'chevron-up' : 'chevron-down'} size={14} color={Colors.textTertiary} style={{ marginLeft: 'auto' }} />
+        </Pressable>
+      )}
+
+      {showPinned && pinnedTips.length > 0 && (
+        <View style={styles.pinnedList}>
+          {pinnedTips.map((tip, i) => (
+            <View key={i} style={[styles.pinnedTip, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={styles.pinnedDot} />
+              <Text style={[styles.pinnedTipText, isRTL && { textAlign: 'right' }]}>{tip}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
       <FlatList
         ref={flatListRef}
         data={roomMessages}
@@ -204,6 +290,21 @@ export default function RoomScreen() {
         onContentSizeChange={() => {
           flatListRef.current?.scrollToEnd({ animated: false });
         }}
+        ListFooterComponent={typingUsers.length > 0 ? (
+          <View style={[styles.typingRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={styles.typingAvatar}>
+              <Text style={{ fontSize: 12 }}>👤</Text>
+            </View>
+            <View style={styles.typingBubble}>
+              <Text style={styles.typingName}>{typingUsers[0]}</Text>
+              <View style={styles.typingDots}>
+                {[typingDot1, typingDot2, typingDot3].map((dot, i) => (
+                  <Animated.View key={i} style={[styles.typingDot, { opacity: dot }]} />
+                ))}
+              </View>
+            </View>
+          </View>
+        ) : null}
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons name="chatbubble-ellipses-outline" size={48} color={Colors.textTertiary} />
@@ -511,5 +612,118 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Inter_500Medium',
     color: Colors.text,
+  },
+  aminaBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.accentMuted,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
+  },
+  aminaBarText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.accent,
+  },
+  aminaBarDots: {
+    flexDirection: 'row',
+    gap: 3,
+    alignItems: 'center',
+  },
+  aminaBarDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: Colors.accent,
+    opacity: 0.6,
+  },
+  pinnedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: Colors.primaryMuted,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
+  },
+  pinnedHeaderText: {
+    fontSize: 12,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.primaryDark,
+    flex: 1,
+  },
+  pinnedList: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 6,
+    backgroundColor: Colors.surfaceElevated,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
+  },
+  pinnedTip: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  pinnedDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: Colors.primary,
+    marginTop: 6,
+  },
+  pinnedTipText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+    lineHeight: 18,
+  },
+  typingRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  typingAvatar: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: Colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  typingBubble: {
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    borderBottomLeftRadius: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 2,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  typingName: {
+    fontSize: 11,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.primary,
+  },
+  typingDots: {
+    flexDirection: 'row',
+    gap: 4,
+    alignItems: 'center',
+    height: 16,
+  },
+  typingDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: Colors.textTertiary,
   },
 });

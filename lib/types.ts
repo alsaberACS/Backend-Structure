@@ -2,6 +2,8 @@ export type MoodType = 'calm' | 'anxious' | 'overwhelmed' | 'lonely' | 'sad' | '
 
 export type SubscriptionTier = 'free' | 'basic' | 'premium';
 
+export const AVATAR_OPTIONS = ['🐻', '🦊', '🐼', '🦁', '🐬', '🦋', '🌙', '⭐', '🌺', '🦅'] as const;
+
 export interface User {
   id: string;
   username: string;
@@ -11,6 +13,10 @@ export interface User {
   quietHoursEnd: number | null;
   subscription: SubscriptionTier;
   createdAt: number;
+  avatarEmoji?: string;
+  streakFreezes?: number;
+  streakFreezeMonth?: string;
+  trialUsed?: boolean;
 }
 
 export interface CheckIn {
@@ -233,6 +239,49 @@ export interface StreakData {
 }
 
 export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100];
+
+export const ROOM_PINNED_RESOURCES: Record<string, string[]> = {
+  anxiety: [
+    '💨 4-7-8 breathing: inhale 4s, hold 7s, exhale 8s',
+    '🖐️ Grounding: name 5 things you see, 4 you hear, 3 you touch',
+    '💛 Anxiety is temporary — your body is trying to protect you',
+  ],
+  work_stress: [
+    '⏸️ Set clear work hours and protect your off-time',
+    '📝 Write down 3 wins from today, however small',
+    '🚶 A 10-minute walk changes your mental state more than you think',
+  ],
+  marriage: [
+    '💬 Use "I feel" statements instead of "You always"',
+    '📆 Schedule weekly check-ins with your partner',
+    '🤝 Couples counseling is a sign of strength, not failure',
+  ],
+  loneliness: [
+    '🌱 Connection starts with one conversation — even here counts',
+    '🙌 Volunteering is one of the fastest ways to build community',
+    '💌 Reaching out to one person today can change both your days',
+  ],
+  family: [
+    '🛡️ Protecting your peace is not the same as rejecting your family',
+    '🗣️ "No" is a complete sentence — you can set limits with love',
+    '💚 You can love someone and still need distance from them',
+  ],
+  university: [
+    '⏱️ Study in 25-minute focused blocks with 5-minute breaks (Pomodoro)',
+    '🛌 Sleep is studying — consolidates memory better than cramming',
+    '🤗 One trusted classmate makes the whole experience easier',
+  ],
+  bullying: [
+    '📋 Document everything — dates, words, witnesses',
+    '🗣️ You are not what they say — their words reflect them, not you',
+    '🤝 Finding one supportive person changes everything',
+  ],
+  grief: [
+    '🌊 Grief is not linear — waves come and go, and that is normal',
+    '📔 Writing about them keeps their memory alive and helps healing',
+    '💛 There is no timeline for grief — be patient with yourself',
+  ],
+};
 
 export const SUPPORT_THREAD_TTL_HOURS = 48;
 export const PREMIUM_THREAD_TTL_HOURS = 72;

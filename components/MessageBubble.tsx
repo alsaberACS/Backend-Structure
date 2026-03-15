@@ -68,6 +68,7 @@ function ReactionPicker({ onSelect, onClose }: { onSelect: (emoji: string) => vo
 
 export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, onReaction, senderBadge, alreadyMarkedHelpful, currentUserId }: MessageBubbleProps) {
   const [showPicker, setShowPicker] = useState(false);
+  const [showTimestamp, setShowTimestamp] = useState(false);
   const { language, t } = useLanguage();
 
   if (message.hidden) return null;
@@ -96,11 +97,21 @@ export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, onRe
     }
   };
 
+  const handleLongPress = () => {
+    setShowTimestamp(prev => !prev);
+    onLongPress?.();
+  };
+
   return (
     <View>
+      {showTimestamp && (
+        <View style={[styles.timestampRow, isOwn ? styles.timestampRowOwn : styles.timestampRowOther]}>
+          <Text style={styles.timestampText}>{timeStr}</Text>
+        </View>
+      )}
       <Pressable
         onPress={handleTap}
-        onLongPress={onLongPress}
+        onLongPress={handleLongPress}
         style={[
           styles.container,
           isOwn ? styles.ownContainer : styles.otherContainer,
@@ -128,15 +139,14 @@ export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, onRe
             </View>
           )}
           <Text style={[styles.body, isOwn && styles.ownBody]}>{message.body}</Text>
-          <View style={styles.metaRow}>
-            <Text style={[styles.time, isOwn && styles.ownTime]}>{timeStr}</Text>
-            {helpfulCount > 0 && (
+          {helpfulCount > 0 && (
+            <View style={styles.metaRow}>
               <View style={styles.helpfulCountBadge}>
                 <Ionicons name="heart" size={10} color={Colors.accent} />
                 <Text style={styles.helpfulCountText}>{helpfulCount}</Text>
               </View>
-            )}
-          </View>
+            </View>
+          )}
           {message.flagged && (
             <View style={styles.flagBadge}>
               <Ionicons name="warning" size={10} color={Colors.warning} />
@@ -331,6 +341,22 @@ const styles = StyleSheet.create({
   helpfulBtnText: {
     fontSize: 11,
     fontFamily: 'Inter_500Medium',
+    color: Colors.textTertiary,
+  },
+  timestampRow: {
+    paddingHorizontal: 16,
+    paddingBottom: 2,
+  },
+  timestampRowOwn: {
+    alignItems: 'flex-end',
+  },
+  timestampRowOther: {
+    paddingLeft: 54,
+    alignItems: 'flex-start',
+  },
+  timestampText: {
+    fontSize: 10,
+    fontFamily: 'Inter_400Regular',
     color: Colors.textTertiary,
   },
   systemContainer: {

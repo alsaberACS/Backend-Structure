@@ -17,7 +17,7 @@ import { getDailyAffirmation } from '@/lib/affirmations';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed, streakData } = useApp();
+  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed, streakData, pendingMilestone, clearPendingMilestone } = useApp();
   const { language, t, isRTL } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const affirmation = getDailyAffirmation();
@@ -77,6 +77,27 @@ export default function HomeScreen() {
 
   const [showTherapistConsent, setShowTherapistConsent] = useState(false);
   const [showMessageForm, setShowMessageForm] = useState(false);
+  const [showMilestoneModal, setShowMilestoneModal] = useState(false);
+
+  React.useEffect(() => {
+    if (pendingMilestone) {
+      setShowMilestoneModal(true);
+    }
+  }, [pendingMilestone]);
+
+  function getWeeklyInsight() {
+    const now = new Date();
+    const sevenDaysAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+    const weekCheckins = checkins.filter(c => c.createdAt >= sevenDaysAgo);
+    if (weekCheckins.length < 3) return null;
+    const moodCounts: Record<string, number> = {};
+    weekCheckins.forEach(c => { moodCounts[c.mood] = (moodCounts[c.mood] || 0) + 1; });
+    const topMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const moodInfo = MOODS.find(m => m.key === topMood);
+    return { count: weekCheckins.length, moodInfo };
+  }
+
+  const weeklyInsight = getWeeklyInsight();
   const [therapistMessage, setTherapistMessage] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
 
@@ -177,7 +198,9 @@ export default function HomeScreen() {
                 onPress={() => router.push('/(tabs)/profile' as any)}
                 style={styles.avatarBtn}
               >
-                <Text style={styles.avatarText}>{user.username.charAt(0).toUpperCase()}</Text>
+                <Text style={user.avatarEmoji ? styles.avatarEmoji : styles.avatarText}>
+                  {user.avatarEmoji || user.username.charAt(0).toUpperCase()}
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -192,6 +215,28 @@ export default function HomeScreen() {
             <Text style={[styles.pulseText, rtlText]}>
               {totalActive} {tr(t.home.peopleSharing, language)}
             </Text>
+          </View>
+        )}
+
+        {checkins.length === 0 && (
+          <View style={styles.guidedCard}>
+            <Text style={[styles.guidedTitle, rtlText]}>
+              {language === 'ar' ? '👋 مرحباً، ابدأ رحلتك' : '👋 Welcome — here\'s where to start'}
+            </Text>
+            <View style={styles.guidedSteps}>
+              {[
+                { icon: '💛', text: language === 'ar' ? 'سجّل مزاجك اليوم' : 'Log how you feel today', done: !!todayCheckin },
+                { icon: '💬', text: language === 'ar' ? 'تصفح غرف الدعم' : 'Browse a support room', done: false },
+                { icon: '✨', text: language === 'ar' ? 'اقرأ التأكيد اليومي' : 'Read your daily affirmation', done: false },
+              ].map((step, i) => (
+                <View key={i} style={[styles.guidedStep, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <View style={[styles.guidedStepDot, step.done && { backgroundColor: Colors.success }]}>
+                    <Text style={{ fontSize: 14 }}>{step.done ? '✓' : step.icon}</Text>
+                  </View>
+                  <Text style={[styles.guidedStepText, step.done && { textDecorationLine: 'line-through', color: Colors.textTertiary }, isRTL && { textAlign: 'right' }]}>{step.text}</Text>
+                </View>
+              ))}
+            </View>
           </View>
         )}
 
@@ -262,6 +307,24 @@ export default function HomeScreen() {
                   </View>
                 );
               })}
+            </View>
+          </View>
+        )}
+
+        {weeklyInsight && (
+          <View style={[styles.insightCard, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={styles.insightIconWrap}>
+              <Text style={{ fontSize: 28 }}>{weeklyInsight.moodInfo?.emoji || '📊'}</Text>
+            </View>
+            <View style={styles.insightContent}>
+              <Text style={[styles.insightLabel, isRTL && { textAlign: 'right' }]}>
+                {language === 'ar' ? '📊 نظرة أسبوعية' : '📊 Weekly Insight'}
+              </Text>
+              <Text style={[styles.insightText, isRTL && { textAlign: 'right' }]}>
+                {language === 'ar'
+                  ? `سجّلت ${weeklyInsight.count} مرات هذا الأسبوع. مزاجك الأكثر شيوعاً: ${weeklyInsight.moodInfo?.labelAr || ''}`
+                  : `You checked in ${weeklyInsight.count}× this week. Most common feeling: ${weeklyInsight.moodInfo?.label || ''}`}
+              </Text>
             </View>
           </View>
         )}
@@ -449,6 +512,38 @@ export default function HomeScreen() {
       </Modal>
 
       <Modal
+        visible={showMilestoneModal && !!pendingMilestone}
+        animationType="fade"
+        transparent
+        onRequestClose={() => { setShowMilestoneModal(false); clearPendingMilestone(); }}
+      >
+        <View style={styles.milestoneOverlay}>
+          <View style={[styles.milestoneSheet, { paddingBottom: insets.bottom + 24 }]}>
+            <Text style={styles.milestoneConfetti}>🎉</Text>
+            <Text style={styles.milestoneNumber}>{pendingMilestone}</Text>
+            <Text style={styles.milestoneDays}>{language === 'ar' ? 'يوم متتالي' : 'Day Streak'}</Text>
+            <Text style={styles.milestoneMsg}>
+              {language === 'ar'
+                ? 'استمرارك ملهم. أنت تبني عادة صحية حقيقية.'
+                : 'Your consistency is inspiring. You\'re building something real.'}
+            </Text>
+            <View style={[styles.milestoneStreakPill]}>
+              <Text style={{ fontSize: 20 }}>🔥</Text>
+              <Text style={styles.milestoneStreakLabel}>
+                {language === 'ar' ? `${pendingMilestone} يوم` : `${pendingMilestone} days strong`}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => { setShowMilestoneModal(false); clearPendingMilestone(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); }}
+              style={styles.milestoneCta}
+            >
+              <Text style={styles.milestoneCtaText}>{language === 'ar' ? 'شكراً 💛' : 'Keep going 💛'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
         visible={showTherapistConsent}
         animationType="slide"
         transparent
@@ -474,8 +569,20 @@ export default function HomeScreen() {
       >
         <View style={styles.disclaimerOverlay}>
           <View style={[styles.messageFormSheet, { paddingBottom: insets.bottom + 16 }]}>
-            <View style={styles.messageFormIconWrap}>
-              <Ionicons name="mail" size={28} color={Colors.primary} />
+            <View style={[styles.aminaMiniCard, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={styles.aminaMiniPortrait}>
+                <Text style={{ fontSize: 28 }}>👩‍⚕️</Text>
+              </View>
+              <View style={styles.aminaMiniInfo}>
+                <Text style={[styles.aminaMiniName, isRTL && { textAlign: 'right' }]}>Dr. Amina Hassan</Text>
+                <Text style={[styles.aminaMiniTitle, isRTL && { textAlign: 'right' }]}>
+                  {language === 'ar' ? 'طبيبة نفسية إكلينيكية' : 'Licensed Clinical Psychologist'}
+                </Text>
+                <View style={[styles.aminaMiniOnline, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <View style={styles.aminaMiniDot} />
+                  <Text style={styles.aminaMiniOnlineText}>{language === 'ar' ? 'متاحة الآن' : 'Available now'}</Text>
+                </View>
+              </View>
             </View>
             <Text style={styles.messageFormTitle}>{tr(t.home.writeToTherapist, language)}</Text>
             <Text style={[styles.messageFormSubtitle, rtlText]}>
@@ -587,6 +694,9 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
+  },
+  avatarEmoji: {
+    fontSize: 22,
   },
   streakPill: {
     flexDirection: 'row',
@@ -1049,5 +1159,196 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Inter_600SemiBold',
     color: '#FFF',
+  },
+  guidedCard: {
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 18,
+    padding: 18,
+    gap: 14,
+    marginHorizontal: 20,
+    borderWidth: 1,
+    borderColor: Colors.primaryMuted,
+  },
+  guidedTitle: {
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+  },
+  guidedSteps: {
+    gap: 10,
+  },
+  guidedStep: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  guidedStepDot: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  guidedStepText: {
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.text,
+    flex: 1,
+  },
+  insightCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    marginHorizontal: 20,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+    shadowColor: '#1A1010',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  insightIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: Colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  insightContent: {
+    flex: 1,
+    gap: 4,
+  },
+  insightLabel: {
+    fontSize: 11,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.primaryDark,
+    textTransform: 'uppercase' as const,
+    letterSpacing: 0.5,
+  },
+  insightText: {
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.text,
+    lineHeight: 20,
+  },
+  milestoneOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  milestoneSheet: {
+    backgroundColor: Colors.surface,
+    borderRadius: 28,
+    padding: 32,
+    alignItems: 'center',
+    gap: 12,
+    width: '100%',
+    maxWidth: 360,
+  },
+  milestoneConfetti: {
+    fontSize: 48,
+  },
+  milestoneNumber: {
+    fontSize: 64,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.primary,
+    lineHeight: 72,
+  },
+  milestoneDays: {
+    fontSize: 22,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+  },
+  milestoneMsg: {
+    fontSize: 15,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  milestoneStreakPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.primaryMuted,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 16,
+    marginTop: 4,
+  },
+  milestoneStreakLabel: {
+    fontSize: 16,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.primary,
+  },
+  milestoneCta: {
+    backgroundColor: Colors.primary,
+    borderRadius: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 48,
+    marginTop: 8,
+  },
+  milestoneCtaText: {
+    fontSize: 17,
+    fontFamily: 'Inter_600SemiBold',
+    color: '#FFF',
+  },
+  aminaMiniCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: Colors.primaryMuted,
+    borderRadius: 16,
+    padding: 14,
+    alignSelf: 'stretch',
+  },
+  aminaMiniPortrait: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: Colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Colors.primary + '30',
+  },
+  aminaMiniInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  aminaMiniName: {
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+  },
+  aminaMiniTitle: {
+    fontSize: 12,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+  },
+  aminaMiniOnline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 2,
+  },
+  aminaMiniDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.success,
+  },
+  aminaMiniOnlineText: {
+    fontSize: 11,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.success,
   },
 });

@@ -41,6 +41,10 @@ interface AppContextValue {
   addReaction: (messageId: string, roomId: string, emoji: string) => void;
   streakData: StreakData;
   isLoading: boolean;
+  pendingMilestone: number | null;
+  clearPendingMilestone: () => void;
+  setAvatar: (emoji: string) => Promise<void>;
+  useStreakFreeze: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -222,6 +226,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [reputation, setReputation] = useState<Record<string, number>>({});
   const [streakData, setStreakData] = useState<StreakData>({ currentStreak: 0, longestStreak: 0, lastCheckinDate: null });
   const [isLoading, setIsLoading] = useState(true);
+  const [pendingMilestone, setPendingMilestone] = useState<number | null>(null);
 
   useEffect(() => {
     loadData();
@@ -364,6 +369,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await setData(KEYS.STREAK, updatedStreak);
 
     if (STREAK_MILESTONES.includes(newStreak) && streakData.lastCheckinDate !== today) {
+      setPendingMilestone(newStreak);
       const lang = user?.language || 'en';
       const milestoneNotif: AppNotification = {
         id: generateId(),
@@ -663,6 +669,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return queueItem;
   }, [user, therapistQueue, notifications, giveConsent]);
 
+  const clearPendingMilestone = useCallback(() => {
+    setPendingMilestone(null);
+  }, []);
+
+  const setAvatar = useCallback(async (emoji: string) => {
+    if (!user) return;
+    const updated = { ...user, avatarEmoji: emoji };
+    setUserState(updated);
+    await setData(KEYS.USER, updated);
+  }, [user]);
+
+  const useStreakFreezeCallback = useCallback(async () => {
+    if (!user) return;
+    const freezes = user.streakFreezes ?? 0;
+    if (freezes <= 0) return;
+    const today = getDayKey();
+    const updated = { ...user, streakFreezes: freezes - 1 };
+    setUserState(updated);
+    await setData(KEYS.USER, updated);
+    const updatedStreak: StreakData = { ...streakData, lastCheckinDate: today };
+    setStreakData(updatedStreak);
+    await setData(KEYS.STREAK, updatedStreak);
+  }, [user, streakData]);
+
   const earnedBadges = useMemo((): BadgeKey[] => {
     if (!user) return [];
     const myScore = reputation[user.id] || 0;
@@ -810,6 +840,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addReaction,
     streakData,
     isLoading,
+    pendingMilestone,
+    clearPendingMilestone,
+    setAvatar,
+    useStreakFreeze: useStreakFreezeCallback,
   }), [
     user, setUser, createUser, updateUser, updateSubscription, checkins, addCheckin, todayCheckin,
     rooms, messages, addMessage, notifications, unreadCount,
@@ -817,6 +851,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     blockedUsers, blockUser, supportRequests, requestSupport,
     therapistQueue, requestTherapist, canMessageTherapist, therapistMessagesUsed,
     reports, reportContent, reputation, earnedBadges, markMessageHelpful, addReaction, streakData, isLoading,
+    pendingMilestone, clearPendingMilestone, setAvatar, useStreakFreezeCallback,
   ]);
 
   return (

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, Platform, Switch, Alert,
+  View, Text, ScrollView, Pressable, StyleSheet, Platform, Switch, Alert, Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
-import { SUBSCRIPTION_PLANS, BADGES } from '@/lib/types';
+import { SUBSCRIPTION_PLANS, BADGES, AVATAR_OPTIONS } from '@/lib/types';
 import { useLanguage, tr } from '@/lib/i18n';
 import type { Language } from '@/lib/i18n';
 
@@ -41,13 +41,15 @@ const TIER_COLORS: Record<string, string> = {
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { user, updateUser, setUser, checkins, reputation, earnedBadges } = useApp();
-  const { language, setLanguage, t } = useLanguage();
+  const { user, updateUser, setUser, checkins, reputation, earnedBadges, setAvatar, useStreakFreeze, streakData } = useApp();
+  const { language, setLanguage, t, isRTL } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const [notificationsOn, setNotificationsOn] = useState(user?.optInNotifications ?? true);
   const [quietHoursEnabled, setQuietHoursEnabled] = useState(
     user?.quietHoursStart != null && user?.quietHoursEnd != null
   );
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [freezeUsed, setFreezeUsed] = useState(false);
 
   if (!user) return null;
 
@@ -148,9 +150,19 @@ export default function ProfileScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
       >
         <View style={styles.profileHeader}>
-          <View style={styles.avatarLarge}>
-            <Text style={styles.avatarLargeText}>{user.username.charAt(0).toUpperCase()}</Text>
-          </View>
+          <Pressable
+            onPress={() => { setShowAvatarPicker(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+            style={styles.avatarLargeWrap}
+          >
+            <View style={styles.avatarLarge}>
+              <Text style={user.avatarEmoji ? styles.avatarLargeEmoji : styles.avatarLargeText}>
+                {user.avatarEmoji || user.username.charAt(0).toUpperCase()}
+              </Text>
+            </View>
+            <View style={styles.avatarEditBadge}>
+              <Ionicons name="pencil" size={10} color="#FFF" />
+            </View>
+          </Pressable>
           <Text style={styles.profileName}>{user.username}</Text>
           <Text style={styles.profileMeta}>{tr(t.profile.memberSince, language)} {memberSince}</Text>
         </View>
@@ -170,6 +182,54 @@ export default function ProfileScreen() {
             <Text style={styles.statLabel}>{tr(t.profile.daysActive, language)}</Text>
           </View>
         </View>
+
+        {(user.subscription === 'basic' || user.subscription === 'premium') && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>
+              {language === 'ar' ? '🛡️ تجميد الاستمرارية' : '🛡️ Streak Freeze'}
+            </Text>
+            <View style={styles.freezeCard}>
+              <View style={[styles.freezeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={styles.freezeIconWrap}>
+                  <Text style={{ fontSize: 24 }}>🧊</Text>
+                </View>
+                <View style={styles.freezeInfo}>
+                  <Text style={[styles.freezeTitle, isRTL && { textAlign: 'right' }]}>
+                    {language === 'ar' ? 'تجميد متاح' : 'Freeze available'}
+                  </Text>
+                  <Text style={[styles.freezeSubtitle, isRTL && { textAlign: 'right' }]}>
+                    {language === 'ar'
+                      ? `${user.streakFreezes ?? 1} تجميد / هذا الشهر — يحمي سلسلتك ليوم واحد`
+                      : `${user.streakFreezes ?? 1} freeze/month — protects your streak for 1 day`}
+                  </Text>
+                </View>
+                <View style={[styles.freezeCountBadge, { backgroundColor: Colors.skyLight + '33' }]}>
+                  <Text style={styles.freezeCount}>{user.streakFreezes ?? 1}</Text>
+                </View>
+              </View>
+              {(user.streakFreezes ?? 1) > 0 && !freezeUsed ? (
+                <Pressable
+                  onPress={async () => {
+                    await useStreakFreeze();
+                    setFreezeUsed(true);
+                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  }}
+                  style={({ pressed }) => [styles.freezeBtn, pressed && { opacity: 0.85 }]}
+                >
+                  <Text style={styles.freezeBtnText}>
+                    {language === 'ar' ? 'استخدم التجميد الآن' : 'Use freeze now'}
+                  </Text>
+                </Pressable>
+              ) : (
+                <View style={styles.freezeBtnUsed}>
+                  <Text style={styles.freezeBtnUsedText}>
+                    {language === 'ar' ? '✓ تم استخدام التجميد' : '✓ Freeze used'}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </View>
+        )}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{tr(t.profile.reputation, language)}</Text>
@@ -364,9 +424,142 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={showAvatarPicker}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowAvatarPicker(false)}
+      >
+        <View style={stylesExtra.avatarOverlay}>
+          <View style={[stylesExtra.avatarSheet, { paddingBottom: insets.bottom + 24 }]}>
+            <View style={stylesExtra.avatarSheetHandle} />
+            <Text style={stylesExtra.avatarSheetTitle}>
+              {language === 'ar' ? 'اختر رمزك' : 'Choose your avatar'}
+            </Text>
+            <Text style={stylesExtra.avatarSheetSubtitle}>
+              {language === 'ar' ? 'يمثّل هويتك في المجتمع' : 'Shown next to your name in rooms'}
+            </Text>
+            <View style={stylesExtra.avatarGrid}>
+              {AVATAR_OPTIONS.map((emoji) => (
+                <Pressable
+                  key={emoji}
+                  onPress={async () => {
+                    await setAvatar(emoji);
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setShowAvatarPicker(false);
+                  }}
+                  style={({ pressed }) => [
+                    stylesExtra.avatarOption,
+                    user.avatarEmoji === emoji && stylesExtra.avatarOptionActive,
+                    pressed && { transform: [{ scale: 1.15 }] },
+                  ]}
+                >
+                  <Text style={stylesExtra.avatarOptionEmoji}>{emoji}</Text>
+                  {user.avatarEmoji === emoji && (
+                    <View style={stylesExtra.avatarOptionCheck}>
+                      <Ionicons name="checkmark" size={10} color="#FFF" />
+                    </View>
+                  )}
+                </Pressable>
+              ))}
+            </View>
+            <Pressable
+              onPress={() => setShowAvatarPicker(false)}
+              style={stylesExtra.avatarCloseBtn}
+            >
+              <Text style={stylesExtra.avatarCloseBtnText}>
+                {language === 'ar' ? 'إغلاق' : 'Close'}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
+
+const stylesExtra = StyleSheet.create({
+  avatarOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  avatarSheet: {
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    padding: 24,
+    alignItems: 'center',
+    gap: 16,
+  },
+  avatarSheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.border,
+    marginBottom: 4,
+  },
+  avatarSheetTitle: {
+    fontSize: 20,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.text,
+  },
+  avatarSheetSubtitle: {
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
+  avatarGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 12,
+    paddingVertical: 8,
+  },
+  avatarOption: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: Colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Colors.borderLight,
+  },
+  avatarOptionActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryMuted,
+  },
+  avatarOptionEmoji: {
+    fontSize: 32,
+  },
+  avatarOptionCheck: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarCloseBtn: {
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 40,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
+  avatarCloseBtnText: {
+    fontSize: 16,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.textSecondary,
+  },
+});
 
 const styles = StyleSheet.create({
   container: {
@@ -387,6 +580,9 @@ const styles = StyleSheet.create({
     marginHorizontal: -20,
     marginTop: -8,
   },
+  avatarLargeWrap: {
+    position: 'relative',
+  },
   avatarLarge: {
     width: 76,
     height: 76,
@@ -401,6 +597,22 @@ const styles = StyleSheet.create({
     fontSize: 30,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
+  },
+  avatarLargeEmoji: {
+    fontSize: 38,
+  },
+  avatarEditBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: Colors.primaryDark,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Colors.primary,
   },
   profileName: {
     fontSize: 22,
@@ -690,5 +902,80 @@ const styles = StyleSheet.create({
   },
   langButtonTextActive: {
     color: Colors.primary,
+  },
+  freezeCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    gap: 14,
+    shadowColor: '#1A1010',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  freezeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  freezeIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: Colors.skyLight + '22',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  freezeInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  freezeTitle: {
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+  },
+  freezeSubtitle: {
+    fontSize: 12,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+    lineHeight: 17,
+  },
+  freezeCountBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  freezeCount: {
+    fontSize: 18,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.sky,
+  },
+  freezeBtn: {
+    backgroundColor: Colors.sky,
+    borderRadius: 14,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  freezeBtnText: {
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+    color: '#FFF',
+  },
+  freezeBtnUsed: {
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 14,
+    paddingVertical: 13,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  freezeBtnUsedText: {
+    fontSize: 15,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.textSecondary,
   },
 });
