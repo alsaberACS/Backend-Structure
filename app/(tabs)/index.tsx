@@ -156,13 +156,10 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
       >
-        <LinearGradient
-          colors={[Colors.warmGradientStart, Colors.warmGradientMid, Colors.warmGradientEnd + '00']}
-          style={styles.headerGradient}
-        >
+        <View style={styles.headerGradient}>
           <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
             <View>
-              <Text style={[styles.greeting, rtlText]}>{greeting} 👋</Text>
+              <Text style={[styles.greeting, rtlText]}>{greeting}</Text>
               <Text style={[styles.username, rtlText]}>{user.username}</Text>
             </View>
             <View style={styles.headerRight}>
@@ -180,7 +177,7 @@ export default function HomeScreen() {
               </Pressable>
             </View>
           </View>
-        </LinearGradient>
+        </View>
 
         {totalActive > 0 && (
           <View style={[styles.pulseRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -197,24 +194,21 @@ export default function HomeScreen() {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
               router.push('/checkin');
             }}
-            style={({ pressed }) => [pressed && { opacity: 0.95, transform: [{ scale: 0.98 }] }]}
+            style={({ pressed }) => [
+              styles.checkinCta,
+              isRTL && { flexDirection: 'row-reverse' as const },
+              pressed && { opacity: 0.92, transform: [{ scale: 0.98 }] },
+            ]}
             testID="checkin-cta"
           >
-            <LinearGradient
-              colors={[Colors.warm, Colors.warmDark]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.checkinCta, isRTL && { flexDirection: 'row-reverse' }]}
-            >
               <View style={styles.ctaIconWrap}>
-                <Text style={{ fontSize: 28 }}>💛</Text>
+                <Text style={{ fontSize: 26 }}>💛</Text>
               </View>
               <View style={styles.ctaContent}>
                 <Text style={[styles.ctaTitle, rtlText]}>{tr(t.home.howAreYouFeeling, language)}</Text>
                 <Text style={[styles.ctaSubtitle, rtlText]}>{tr(t.home.takeAMoment, language)}</Text>
               </View>
-              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="rgba(255,255,255,0.5)" />
-            </LinearGradient>
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="rgba(255,255,255,0.55)" />
           </Pressable>
         ) : (
           <View style={styles.todayCard}>
@@ -265,12 +259,7 @@ export default function HomeScreen() {
           </View>
         )}
 
-        <LinearGradient
-          colors={[Colors.primary + '10', Colors.primary + '05', 'transparent']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.affirmationCard}
-        >
+        <View style={styles.affirmationCard}>
           <View style={[styles.affirmationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
             <Text style={{ fontSize: 14 }}>✨</Text>
             <Text style={[styles.affirmationLabel, rtlText]}>
@@ -280,7 +269,7 @@ export default function HomeScreen() {
           <Text style={[styles.affirmationText, rtlText]}>
             {isRTL ? affirmation.ar : affirmation.en}
           </Text>
-        </LinearGradient>
+        </View>
 
         <Pressable
           onPress={() => router.push('/plans')}
@@ -536,11 +525,10 @@ const styles = StyleSheet.create({
     gap: 20,
   },
   headerGradient: {
+    backgroundColor: Colors.primary,
     paddingHorizontal: 20,
     paddingTop: 8,
     paddingBottom: 28,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
   },
   header: {
     flexDirection: 'row',
@@ -611,10 +599,16 @@ const styles = StyleSheet.create({
   checkinCta: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 20,
+    backgroundColor: Colors.primary,
+    borderRadius: 18,
     padding: 20,
     gap: 14,
     marginHorizontal: 20,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 6,
   },
   ctaIconWrap: {
     width: 50,
@@ -644,8 +638,11 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 12,
     marginHorizontal: 20,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
+    shadowColor: '#1A1010',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 2,
   },
   todayHeader: {
     flexDirection: 'row',
@@ -685,8 +682,11 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 14,
     marginHorizontal: 20,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
+    shadowColor: '#1A1010',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 2,
   },
   moodTrendHeader: {
     flexDirection: 'row',
@@ -729,12 +729,13 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   affirmationCard: {
+    backgroundColor: Colors.surfaceElevated,
     borderRadius: 18,
     padding: 18,
     gap: 10,
     marginHorizontal: 20,
-    borderWidth: 1,
-    borderColor: Colors.primary + '15',
+    borderLeftWidth: 3,
+    borderLeftColor: Colors.primary,
   },
   affirmationHeader: {
     flexDirection: 'row',
@@ -757,13 +758,13 @@ const styles = StyleSheet.create({
   planBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surface,
+    backgroundColor: Colors.surfaceElevated,
     borderRadius: 14,
     padding: 14,
     gap: 10,
     marginHorizontal: 20,
     borderWidth: 1,
-    borderColor: Colors.borderLight,
+    borderColor: Colors.border,
   },
   planBadge: {
     flexDirection: 'row',
@@ -804,8 +805,11 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 18,
     gap: 10,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
+    shadowColor: '#1A1010',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 2,
   },
   actionGradient: {
     width: 44,
@@ -835,8 +839,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     gap: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
+    shadowColor: '#1A1010',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 1,
   },
   threadIcon: {
     width: 42,

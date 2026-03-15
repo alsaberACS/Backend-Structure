@@ -6,7 +6,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
 import { useLanguage, tr } from '@/lib/i18n';
@@ -51,13 +50,28 @@ export default function OnboardingScreen() {
     }
   };
 
+  const features = [
+    {
+      icon: 'heart-outline' as const,
+      label: tr(t.onboarding.featureDailyCheckins, language),
+      desc: tr(t.onboarding.featureDailyCheckinsDesc, language),
+    },
+    {
+      icon: 'chatbubbles-outline' as const,
+      label: tr(t.onboarding.featureSupportRooms, language),
+      desc: tr(t.onboarding.featureSupportRoomsDesc, language),
+    },
+    {
+      icon: 'shield-checkmark-outline' as const,
+      label: tr(t.onboarding.featureSafeAnonymous, language),
+      desc: tr(t.onboarding.featureSafeAnonymousDesc, language),
+    },
+  ];
+
   if (step === 'welcome') {
     return (
       <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-        <LinearGradient
-          colors={[Colors.warmGradientStart, Colors.warmGradientMid, Colors.warmGradientEnd] as const}
-          style={styles.heroGradient}
-        >
+        <View style={styles.hero}>
           <View style={styles.langToggle}>
             <Pressable
               onPress={() => handleLangSwitch('en')}
@@ -74,45 +88,44 @@ export default function OnboardingScreen() {
           </View>
 
           <View style={styles.logoArea}>
-            <View style={styles.logoGlow}>
-              <Ionicons name="home" size={42} color="#FFF" />
+            <View style={styles.logoMark}>
+              <Ionicons name="home" size={36} color="#FFF" />
             </View>
             <Text style={styles.appName}>Nestled</Text>
-            <Text style={[styles.tagline, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.tagline, language)}</Text>
+            <Text style={[styles.tagline, isRTL && { textAlign: 'right' as const }]}>
+              {tr(t.onboarding.tagline, language)}
+            </Text>
           </View>
-        </LinearGradient>
+        </View>
 
-        <View style={styles.contentArea}>
-          <View style={styles.featureStrip}>
-            {[
-              { icon: 'sparkles-outline' as const, label: tr(t.onboarding.featureDailyCheckins, language), color: Colors.primary },
-              { icon: 'chatbubbles-outline' as const, label: tr(t.onboarding.featureSupportRooms, language), color: Colors.secondary },
-              { icon: 'shield-checkmark-outline' as const, label: tr(t.onboarding.featureSafeAnonymous, language), color: Colors.sky },
-            ].map((f, i) => (
-              <View key={i} style={styles.featureItem}>
-                <View style={[styles.featureIconSmall, { backgroundColor: f.color + '18' }]}>
-                  <Ionicons name={f.icon} size={18} color={f.color} />
+        <View style={styles.body}>
+          <View style={styles.featureList}>
+            {features.map((f, i) => (
+              <View key={i} style={[styles.featureRow, isRTL && { flexDirection: 'row-reverse' as const }]}>
+                <View style={styles.featureIcon}>
+                  <Ionicons name={f.icon} size={20} color={Colors.primary} />
                 </View>
-                <Text style={[styles.featureLabel, isRTL && { textAlign: 'right' }]} numberOfLines={2}>{f.label}</Text>
+                <View style={styles.featureText}>
+                  <Text style={[styles.featureLabel, isRTL && { textAlign: 'right' as const }]}>{f.label}</Text>
+                  <Text style={[styles.featureDesc, isRTL && { textAlign: 'right' as const }]}>{f.desc}</Text>
+                </View>
               </View>
             ))}
           </View>
         </View>
 
-        <View style={[styles.bottomSection, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 20) }]}>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 24) }]}>
           <Pressable
             onPress={handleContinue}
             style={({ pressed }) => [
               styles.primaryBtn,
-              pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+              pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
             ]}
             testID="get-started-btn"
           >
-            <Text style={styles.primaryBtnText}>{tr(t.onboarding.getStarted, language)} 🏡</Text>
+            <Text style={styles.primaryBtnText}>{tr(t.onboarding.getStarted, language)}</Text>
           </Pressable>
-          <Text style={[styles.disclaimer, isRTL && { textAlign: 'right' }]}>
-            {tr(t.onboarding.disclaimer, language)}
-          </Text>
+          <Text style={styles.disclaimer}>{tr(t.onboarding.disclaimer, language)}</Text>
         </View>
       </View>
     );
@@ -122,17 +135,25 @@ export default function OnboardingScreen() {
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <View style={styles.usernameSection}>
         <Pressable onPress={() => setStep('welcome')} style={styles.backBtn}>
-          <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={24} color={Colors.text} />
+          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color={Colors.text} />
         </Pressable>
 
         <View style={styles.usernameContent}>
-          <Text style={[styles.usernameTitle, isRTL && { textAlign: 'right' }]}>{tr(t.onboarding.chooseUsername, language)} 🌟</Text>
-          <Text style={[styles.usernameSubtitle, isRTL && { textAlign: 'right' }]}>
+          <View style={[styles.usernameLogoRow, isRTL && { flexDirection: 'row-reverse' as const }]}>
+            <View style={styles.usernameLogoSmall}>
+              <Ionicons name="home" size={18} color={Colors.primary} />
+            </View>
+            <Text style={styles.usernameAppName}>Nestled</Text>
+          </View>
+          <Text style={[styles.usernameTitle, isRTL && { textAlign: 'right' as const }]}>
+            {tr(t.onboarding.chooseUsername, language)}
+          </Text>
+          <Text style={[styles.usernameSubtitle, isRTL && { textAlign: 'right' as const }]}>
             {tr(t.onboarding.usernameHint, language)}
           </Text>
 
           <TextInput
-            style={[styles.input, isRTL && { textAlign: 'right' }]}
+            style={[styles.input, isRTL && { textAlign: 'right' as const }]}
             value={username}
             onChangeText={(val) => {
               setUsername(val);
@@ -145,18 +166,18 @@ export default function OnboardingScreen() {
             maxLength={20}
             testID="username-input"
           />
-          {error ? <Text style={[styles.errorText, isRTL && { textAlign: 'right' }]}>{error}</Text> : null}
+          {error ? <Text style={[styles.errorText, isRTL && { textAlign: 'right' as const }]}>{error}</Text> : null}
         </View>
       </View>
 
-      <View style={[styles.bottomSection, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 20) }]}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 24) }]}>
         <Pressable
           onPress={handleCreate}
           disabled={loading || username.trim().length < 3}
           style={({ pressed }) => [
             styles.primaryBtn,
             (loading || username.trim().length < 3) && styles.primaryBtnDisabled,
-            pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+            pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
           ]}
           testID="create-account-btn"
         >
@@ -174,31 +195,32 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  heroGradient: {
-    paddingTop: 24,
-    paddingBottom: 40,
-    alignItems: 'center',
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
+  hero: {
+    backgroundColor: Colors.primary,
+    paddingTop: 20,
+    paddingBottom: 44,
+    paddingHorizontal: 28,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
   },
   langToggle: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 22,
     padding: 3,
-    alignSelf: 'center',
-    marginBottom: 32,
+    alignSelf: 'flex-start',
+    marginBottom: 36,
   },
   langPill: {
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 17,
+    paddingHorizontal: 18,
+    paddingVertical: 7,
+    borderRadius: 19,
   },
   langPillActive: {
-    backgroundColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: 'rgba(255,255,255,0.28)',
   },
   langPillText: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: 'Inter_600SemiBold',
     color: 'rgba(255,255,255,0.55)',
   },
@@ -206,90 +228,89 @@ const styles = StyleSheet.create({
     color: '#FFF',
   },
   logoArea: {
-    alignItems: 'center',
-    gap: 6,
+    gap: 10,
   },
-  logoGlow: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  logoMark: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 4,
   },
   appName: {
-    fontSize: 38,
+    fontSize: 36,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
-    letterSpacing: 1,
-  },
-  appNameAr: {
-    fontSize: 28,
-    fontFamily: 'Inter_600SemiBold',
-    color: 'rgba(255,255,255,0.75)',
-    marginTop: -2,
+    letterSpacing: -0.5,
   },
   tagline: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.7)',
-    textAlign: 'center',
-    paddingHorizontal: 40,
-    marginTop: 4,
+    color: 'rgba(255,255,255,0.75)',
+    lineHeight: 23,
   },
-  contentArea: {
+  body: {
     flex: 1,
+    paddingHorizontal: 28,
+    paddingTop: 36,
     justifyContent: 'center',
-    paddingHorizontal: 24,
   },
-  featureStrip: {
+  featureList: {
+    gap: 24,
+  },
+  featureRow: {
     flexDirection: 'row',
-    gap: 12,
+    alignItems: 'flex-start',
+    gap: 16,
   },
-  featureItem: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
-  },
-  featureIconSmall: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  featureIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: Colors.primaryMuted,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+  },
+  featureText: {
+    flex: 1,
+    gap: 3,
+    paddingTop: 2,
   },
   featureLabel: {
-    fontSize: 12,
-    fontFamily: 'Inter_500Medium',
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 16,
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
   },
-  bottomSection: {
-    paddingHorizontal: 24,
-    gap: 12,
+  featureDesc: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+    lineHeight: 18,
+  },
+  footer: {
+    paddingHorizontal: 28,
+    paddingTop: 16,
+    gap: 14,
     alignItems: 'center',
   },
   primaryBtn: {
     alignSelf: 'stretch',
-    backgroundColor: Colors.warm,
-    borderRadius: 16,
-    paddingVertical: 18,
+    backgroundColor: Colors.primary,
+    borderRadius: 14,
+    paddingVertical: 17,
     alignItems: 'center',
   },
   primaryBtnDisabled: {
-    opacity: 0.4,
+    opacity: 0.38,
   },
   primaryBtnText: {
-    fontSize: 17,
+    fontSize: 16,
     fontFamily: 'Inter_600SemiBold',
     color: '#FFF',
+    letterSpacing: 0.1,
   },
   disclaimer: {
     fontSize: 12,
@@ -299,44 +320,65 @@ const styles = StyleSheet.create({
   },
   usernameSection: {
     flex: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: 28,
   },
   backBtn: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: -8,
-    marginTop: 4,
+    marginTop: 8,
   },
   usernameContent: {
     flex: 1,
     justifyContent: 'center',
-    gap: 12,
+    gap: 14,
     paddingBottom: 80,
+  },
+  usernameLogoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  usernameLogoSmall: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: Colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  usernameAppName: {
+    fontSize: 15,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.primary,
+    letterSpacing: 0.2,
   },
   usernameTitle: {
     fontSize: 28,
     fontFamily: 'Inter_700Bold',
     color: Colors.text,
+    letterSpacing: -0.3,
   },
   usernameSubtitle: {
     fontSize: 15,
     fontFamily: 'Inter_400Regular',
     color: Colors.textSecondary,
     lineHeight: 22,
-    marginBottom: 8,
   },
   input: {
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 12,
+    borderWidth: 1.5,
     borderColor: Colors.border,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-    fontSize: 17,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+    fontSize: 16,
     fontFamily: 'Inter_500Medium',
     color: Colors.text,
+    marginTop: 4,
   },
   errorText: {
     fontSize: 13,

@@ -75,8 +75,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     gap: 14,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
+    shadowColor: '#1A1010',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 2,
   },
   iconContainer: {
     width: 46,

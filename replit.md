@@ -86,24 +86,35 @@ constants/
   colors.ts             # Theme colors (warm peach/rose/sage palette — NO dark navy)
 ```
 
-## Theme Colors (Warm, Safe, Nestled)
-- Primary: #D4756B (soft warm rose)
-- Warm: #D4756B (rose — buttons, CTAs)
-- Warm Gradient: #F5C4BC → #E8A093 → #D4756B (header gradients, peach to rose)
-- Accent: #E8956A (warm peach/apricot)
-- Secondary: #7A9E78 (muted sage green)
-- Sky: #7A9EA8 (soft teal blue accent)
-- Background: #FFF7F5 (warm white with faint peach)
-- Surface: #FFFBFA (warm white)
-- NO dark navy — all headers/buttons use warm peach-to-rose gradients
-- Mood colors: calm=#7A9E78, hopeful=#96B894, anxious=#D4B85E, overwhelmed=#D4915E, lonely=#8BA0B8, sad=#9B8FC7, angry=#C95F5F
+## Theme Colors (Professional Rose Palette)
+- **Primary**: #B85C6E (deep warm rose — brand color)
+- **Background**: #FFFFFF (pure white)
+- **Surface**: #FFFFFF (white)
+- **SurfaceElevated**: #FDF6F7 (very faint rose for section backgrounds)
+- **Accent**: #D4784A (warm terracotta)
+- **Secondary**: #6B9467 (muted sage green)
+- **Sky**: #6B90A8 (soft teal blue)
+- **Text**: #1A1010 / #6B5757 / #A89090 (dark, secondary, tertiary)
+- **Cards**: White background with shadow elevation (shadowOpacity: 0.07, shadowRadius: 8)
+- **Headers**: Solid brand color #B85C6E (home, profile) — no heavy gradients
+- **CTA Buttons**: Solid brand color, no gradient
+- **Mood colors**: calm=#6B9467, hopeful=#8AB587, anxious=#C8A84E, overwhelmed=#C87A4E, lonely=#7A90B0, sad=#8878B8, angry=#C04040
+
+## Design System (Professional)
+- **Header style**: Solid brand color (#B85C6E) panels — home screen and profile screen headers
+- **Onboarding**: Solid brand color hero (top ~45%), white body with feature list, clean CTA
+- **Cards**: White background + subtle shadows (elevation 2-6) instead of border-only
+- **Tab bar**: Brand color active tint, clean icons
+- **Typography**: Inter font family — Inter_700Bold for headings, Inter_400Regular for body
+- **Icons**: Ionicons throughout — consistent style
 
 ## Branding
 - **Name**: Nestled — means feeling safe, held, and at home
-- **Logo**: Home icon (Ionicons `home`) nestled in soft leaves — on gradient backgrounds
-- **Icon**: White house cradled in soft rose/sage/cream petals on a warm peach gradient
+- **Logo**: Simple white cradle/nest mark on warm rose square — minimal, professional (Airbnb-style)
+- **App Icon**: assets/images/icon.png — white abstract nest/cradle shape on #B85C6E solid background
+- **Splash**: Brand color #B85C6E background with centered icon
 - **Tagline**: EN: "A safe place to feel held and understood" / AR: "مكان آمن لتشعر بالدعم والفهم"
-- **Tone**: Safe, warm, nurturing — intentionally avoids dark/depressive colors
+- **Tone**: Safe, warm, professional — inspired by Booking.com, Instagram, Airbnb design language
 - **Bundle ID**: com.nestled.app
 
 ## Workflows
