@@ -20,29 +20,80 @@ interface NMarkProps {
 
 export function NMark({ size = 'md', style, showRing = false }: NMarkProps) {
   const dim = SIZE_MAP[size];
+  const borderRadius = Math.round(dim * 0.24); // iOS rounded-square shape
+
+  // N letterform
   const fontSize = Math.round(dim * 0.46);
-  const borderRadius = dim / 2;
+
+  // Nest arc — only visible at sm and above
+  const showArc = dim >= 38;
+  const arcWidth = dim * 0.62;
+  const arcHeight = dim * 0.24;
+  const arcBorder = Math.max(2, Math.round(dim * 0.066));
+  const arcBottom = dim * 0.13;
+
+  // Vertical centre of N: shift up by ~10% so the arc fits below
+  const letterMarginTop = showArc ? Math.round(dim * 0.04) : 0;
+  const letterMarginBottom = showArc ? Math.round(dim * 0.12) : 0;
 
   const mark = (
     <LinearGradient
       colors={['#D4708A', '#B85C6E', '#8A3A4E']}
       start={{ x: 0.1, y: 0 }}
       end={{ x: 0.9, y: 1 }}
-      style={[styles.circle, { width: dim, height: dim, borderRadius }]}
+      style={[
+        styles.square,
+        { width: dim, height: dim, borderRadius },
+      ]}
     >
-      <Text style={[styles.letter, { fontSize, lineHeight: dim }]}>N</Text>
+      {/* N letterform — nudged upward to leave room for nest arc */}
+      <Text
+        style={[
+          styles.letter,
+          {
+            fontSize,
+            marginTop: letterMarginTop,
+            marginBottom: letterMarginBottom,
+          },
+        ]}
+      >
+        N
+      </Text>
+
+      {/* Nest arc — the curved bowl beneath the N, matching the app icon */}
+      {showArc && (
+        <View
+          style={{
+            position: 'absolute',
+            bottom: arcBottom,
+            width: arcWidth,
+            height: arcHeight,
+            borderBottomLeftRadius: arcWidth * 0.55,
+            borderBottomRightRadius: arcWidth * 0.55,
+            borderWidth: arcBorder,
+            borderColor: 'rgba(255,255,255,0.93)',
+            borderTopWidth: 0,
+          }}
+        />
+      )}
     </LinearGradient>
   );
 
   if (showRing) {
+    const ringDim = dim + 10;
     return (
-      <View style={[{ width: dim + 10, height: dim + 10, alignItems: 'center', justifyContent: 'center' }, style]}>
+      <View
+        style={[
+          { width: ringDim, height: ringDim, alignItems: 'center', justifyContent: 'center' },
+          style,
+        ]}
+      >
         <View
           style={{
             position: 'absolute',
-            width: dim + 10,
-            height: dim + 10,
-            borderRadius: (dim + 10) / 2,
+            width: ringDim,
+            height: ringDim,
+            borderRadius: Math.round(ringDim * 0.28),
             borderWidth: 1.5,
             borderColor: 'rgba(184,92,110,0.35)',
           }}
@@ -56,15 +107,17 @@ export function NMark({ size = 'md', style, showRing = false }: NMarkProps) {
 }
 
 const styles = StyleSheet.create({
-  circle: {
+  square: {
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   letter: {
     fontFamily: 'Inter_700Bold',
     color: '#FFFFFF',
-    letterSpacing: -1,
+    letterSpacing: -0.5,
     includeFontPadding: false,
     textAlignVertical: 'center',
+    textAlign: 'center',
   },
 });
