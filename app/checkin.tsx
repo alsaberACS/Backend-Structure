@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, ScrollView, StyleSheet, Platform, Image,
+  View, Text, TextInput, Pressable, ScrollView, StyleSheet, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
+import { NMark } from '@/components/NMark';
 import { useApp } from '@/contexts/AppContext';
 import { MoodSelector } from '@/components/MoodSelector';
 import type { MoodType } from '@/lib/types';
@@ -49,7 +50,7 @@ export default function CheckInScreen() {
     <View style={styles.container}>
       <View style={styles.sheetHeader}>
         <View style={styles.sheetBrand}>
-          <Image source={require('@/assets/images/icon.png')} style={styles.sheetLogo} resizeMode="contain" />
+          <NMark size="xs" />
           <Text style={styles.sheetBrandName}>Nestled</Text>
         </View>
         <Pressable onPress={() => router.back()} style={styles.closeBtn} hitSlop={12}>
@@ -192,12 +193,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  sheetLogo: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    overflow: 'hidden',
   },
   sheetBrandName: {
     fontSize: 16,

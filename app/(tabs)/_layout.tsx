@@ -25,7 +25,7 @@ function NativeTabLayout() {
       <NativeTabs.Trigger name="notifications">
         <Icon sf={{ default: "bell", selected: "bell.fill" }} />
         <Label>{tr(t.tabs.notifications, language)}</Label>
-        {unreadCount > 0 && <Badge>{unreadCount}</Badge>}
+        {unreadCount > 0 && <Badge>{String(unreadCount)}</Badge>}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <Icon sf={{ default: "person", selected: "person.fill" }} />
