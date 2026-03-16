@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View, Text, TextInput, Pressable, FlatList, StyleSheet, Platform,
-  KeyboardAvoidingView, Modal, Alert, Animated,
+  KeyboardAvoidingView, Modal, Alert, Animated, ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -88,12 +88,16 @@ export default function RoomScreen() {
   }, [isPrivate]);
 
   const REPORT_REASONS = [
-    { key: 'harassment', label: tr(t.reportReasons.harassment, language) },
-    { key: 'personalInfo', label: tr(t.reportReasons.personalInfo, language) },
-    { key: 'dangerousAdvice', label: tr(t.reportReasons.dangerousAdvice, language) },
-    { key: 'spam', label: tr(t.reportReasons.spam, language) },
-    { key: 'other', label: tr(t.reportReasons.other, language) },
+    { key: 'spam', label: tr(t.reportReasons.spam, language), icon: 'ban-outline' as const },
+    { key: 'inappropriateContent', label: tr(t.reportReasons.inappropriateContent, language), icon: 'alert-circle-outline' as const },
+    { key: 'fraudScam', label: tr(t.reportReasons.fraudScam, language), icon: 'card-outline' as const },
+    { key: 'harassment', label: tr(t.reportReasons.harassment, language), icon: 'hand-right-outline' as const },
+    { key: 'prohibitedItem', label: tr(t.reportReasons.prohibitedItem, language), icon: 'close-circle-outline' as const },
+    { key: 'other', label: tr(t.reportReasons.other, language), icon: 'ellipsis-horizontal-outline' as const },
   ];
+
+  const [selectedReason, setSelectedReason] = useState<string | null>(null);
+  const [reportNotes, setReportNotes] = useState('');
 
   const getRoomLabel = () => {
     if (isSupport) return tr(t.room.supportThread, language);
@@ -165,14 +169,13 @@ export default function RoomScreen() {
     setSelectedMessage(null);
   };
 
-  const handleReport = (reason: string) => {
+  const handleReport = () => {
+    if (!selectedReason) return;
     if (selectedMessage) {
-      reportContent(
-        selectedMessage.senderId,
-        selectedMessage.id,
-        id,
-        reason
-      );
+      const fullReason = reportNotes.trim()
+        ? `${selectedReason} — ${reportNotes.trim()}`
+        : selectedReason;
+      reportContent(selectedMessage.senderId, selectedMessage.id, id, fullReason);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (Platform.OS === 'web') {
         alert(tr(t.room.reportSubmittedMsg, language));
@@ -182,6 +185,15 @@ export default function RoomScreen() {
     }
     setShowReportModal(false);
     setSelectedMessage(null);
+    setSelectedReason(null);
+    setReportNotes('');
+  };
+
+  const openReportFor = (msg: Message) => {
+    setSelectedMessage(msg);
+    setSelectedReason(null);
+    setReportNotes('');
+    setShowReportModal(true);
   };
 
   const getSenderBadge = useCallback((senderId: string): BadgeKey | null => {
@@ -197,11 +209,12 @@ export default function RoomScreen() {
       onLongPress={() => handleLongPress(item)}
       onMarkHelpful={() => markMessageHelpful(item.id, id || '')}
       onReaction={(emoji) => addReaction(item.id, id || '', emoji)}
+      onReport={item.senderId !== user?.id && !item.isSystem ? () => openReportFor(item) : undefined}
       senderBadge={getSenderBadge(item.senderId)}
       alreadyMarkedHelpful={item.markedHelpfulBy?.includes(user?.id || '') || false}
       currentUserId={user?.id}
     />
-  ), [user?.id, markMessageHelpful, addReaction, id, getSenderBadge]);
+  ), [user?.id, markMessageHelpful, addReaction, id, getSenderBadge, openReportFor]);
 
   return (
     <KeyboardAvoidingView
@@ -395,26 +408,87 @@ export default function RoomScreen() {
         onRequestClose={() => {
           setShowReportModal(false);
           setSelectedMessage(null);
+          setSelectedReason(null);
+          setReportNotes('');
         }}
       >
         <View style={styles.actionOverlay}>
           <View style={[styles.reportSheet, { paddingBottom: insets.bottom + 16 }]}>
-            <Text style={styles.reportTitle}>{tr(t.room.reportMessage, language)}</Text>
-            <Text style={styles.reportSubtitle}>{tr(t.room.selectReason, language)}</Text>
-            {REPORT_REASONS.map((reason) => (
-              <Pressable
-                key={reason.key}
-                onPress={() => handleReport(reason.label)}
-                style={({ pressed }) => [styles.reportItem, pressed && { opacity: 0.8 }]}
-              >
-                <Text style={styles.reportItemText}>{reason.label}</Text>
-                <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={16} color={Colors.textTertiary} />
-              </Pressable>
-            ))}
+            <View style={styles.reportSheetHandle} />
+
+            <View style={styles.reportHeader}>
+              <View style={styles.reportFlagIcon}>
+                <Ionicons name="flag" size={20} color="#FFF" />
+              </View>
+              <View style={styles.reportHeaderText}>
+                <Text style={styles.reportTitle}>{tr(t.room.reportMessage, language)}</Text>
+                <Text style={styles.reportSubtitle}>{tr(t.room.selectReason, language)}</Text>
+              </View>
+            </View>
+
+            <ScrollView style={styles.reportReasonList} showsVerticalScrollIndicator={false}>
+              {REPORT_REASONS.map((reason) => {
+                const isSelected = selectedReason === reason.label;
+                return (
+                  <Pressable
+                    key={reason.key}
+                    onPress={() => setSelectedReason(reason.label)}
+                    style={({ pressed }) => [
+                      styles.reportReasonItem,
+                      isRTL && { flexDirection: 'row-reverse' as const },
+                      isSelected && styles.reportReasonItemSelected,
+                      pressed && { opacity: 0.82 },
+                    ]}
+                  >
+                    <View style={[styles.reportReasonIconWrap, isSelected && { backgroundColor: Colors.error + '22' }]}>
+                      <Ionicons name={reason.icon} size={18} color={isSelected ? Colors.error : Colors.textSecondary} />
+                    </View>
+                    <Text style={[styles.reportReasonText, isRTL && { textAlign: 'right' as const }, isSelected && { color: Colors.error, fontFamily: 'Inter_600SemiBold' }]}>
+                      {reason.label}
+                    </Text>
+                    <View style={[styles.reportRadio, isSelected && styles.reportRadioSelected]}>
+                      {isSelected && <View style={styles.reportRadioDot} />}
+                    </View>
+                  </Pressable>
+                );
+              })}
+
+              <View style={styles.reportNotesWrap}>
+                <Text style={[styles.reportNotesLabel, isRTL && { textAlign: 'right' as const }]}>
+                  {tr(t.reportReasons.additionalNotes, language)}
+                </Text>
+                <TextInput
+                  style={[styles.reportNotesInput, isRTL && { textAlign: 'right' as const }]}
+                  value={reportNotes}
+                  onChangeText={setReportNotes}
+                  placeholder={tr(t.reportReasons.additionalNotesPlaceholder, language)}
+                  placeholderTextColor={Colors.textTertiary}
+                  multiline
+                  numberOfLines={3}
+                  maxLength={300}
+                />
+              </View>
+            </ScrollView>
+
+            <Pressable
+              onPress={handleReport}
+              disabled={!selectedReason}
+              style={({ pressed }) => [
+                styles.reportSubmitBtn,
+                !selectedReason && styles.reportSubmitBtnDisabled,
+                pressed && selectedReason && { opacity: 0.88 },
+              ]}
+            >
+              <Ionicons name="flag" size={16} color="#FFF" />
+              <Text style={styles.reportSubmitBtnText}>{tr(t.reportReasons.submitReport, language)}</Text>
+            </Pressable>
+
             <Pressable
               onPress={() => {
                 setShowReportModal(false);
                 setSelectedMessage(null);
+                setSelectedReason(null);
+                setReportNotes('');
               }}
               style={({ pressed }) => [styles.actionItem, styles.actionCancel, pressed && { opacity: 0.8 }]}
             >
@@ -581,37 +655,139 @@ const styles = StyleSheet.create({
   },
   reportSheet: {
     backgroundColor: Colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    gap: 4,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
+    gap: 12,
+    maxHeight: '85%',
+  },
+  reportSheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.border,
+    alignSelf: 'center',
+    marginBottom: 4,
+  },
+  reportHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  reportFlagIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.error,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reportHeaderText: {
+    flex: 1,
+    gap: 2,
   },
   reportTitle: {
     fontSize: 18,
     fontFamily: 'Inter_700Bold',
     color: Colors.text,
-    marginBottom: 4,
   },
   reportSubtitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: 'Inter_400Regular',
     color: Colors.textSecondary,
-    marginBottom: 8,
   },
-  reportItem: {
+  reportReasonList: {
+    maxHeight: 340,
+  },
+  reportReasonItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 12,
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
     backgroundColor: Colors.surfaceElevated,
     marginBottom: 6,
+    borderWidth: 1.5,
+    borderColor: Colors.borderLight,
   },
-  reportItemText: {
+  reportReasonItemSelected: {
+    borderColor: Colors.error + '60',
+    backgroundColor: Colors.error + '08',
+  },
+  reportReasonIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: Colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reportReasonText: {
+    flex: 1,
     fontSize: 15,
     fontFamily: 'Inter_500Medium',
     color: Colors.text,
+  },
+  reportRadio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reportRadioSelected: {
+    borderColor: Colors.error,
+  },
+  reportRadioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: Colors.error,
+  },
+  reportNotesWrap: {
+    gap: 8,
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  reportNotesLabel: {
+    fontSize: 13,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.textSecondary,
+  },
+  reportNotesInput: {
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: Colors.borderLight,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.text,
+    minHeight: 72,
+    textAlignVertical: 'top',
+  },
+  reportSubmitBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: Colors.error,
+    borderRadius: 16,
+    paddingVertical: 15,
+  },
+  reportSubmitBtnDisabled: {
+    backgroundColor: Colors.error + '40',
+  },
+  reportSubmitBtnText: {
+    fontSize: 16,
+    fontFamily: 'Inter_600SemiBold',
+    color: '#FFF',
   },
   aminaBar: {
     flexDirection: 'row',

@@ -12,6 +12,7 @@ interface MessageBubbleProps {
   onLongPress?: () => void;
   onMarkHelpful?: () => void;
   onReaction?: (emoji: string) => void;
+  onReport?: () => void;
   senderBadge?: BadgeKey | null;
   alreadyMarkedHelpful?: boolean;
   currentUserId?: string;
@@ -66,7 +67,7 @@ function ReactionPicker({ onSelect, onClose }: { onSelect: (emoji: string) => vo
   );
 }
 
-export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, onReaction, senderBadge, alreadyMarkedHelpful, currentUserId }: MessageBubbleProps) {
+export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, onReaction, onReport, senderBadge, alreadyMarkedHelpful, currentUserId }: MessageBubbleProps) {
   const [showPicker, setShowPicker] = useState(false);
   const [showTimestamp, setShowTimestamp] = useState(false);
   const { language, t } = useLanguage();
@@ -167,29 +168,38 @@ export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, onRe
 
       <ReactionBar message={message} currentUserId={currentUserId} onReaction={onReaction} />
 
-      {showHelpfulBtn && (
-        <View style={styles.helpfulRow}>
-          <Pressable
-            onPress={onMarkHelpful}
-            disabled={!!alreadyMarkedHelpful}
-            style={({ pressed }) => [
-              styles.helpfulBtn,
-              alreadyMarkedHelpful && styles.helpfulBtnDone,
-              pressed && !alreadyMarkedHelpful && { opacity: 0.7 },
-            ]}
-          >
-            <Ionicons
-              name={alreadyMarkedHelpful ? 'heart' : 'heart-outline'}
-              size={14}
-              color={alreadyMarkedHelpful ? Colors.accent : Colors.textTertiary}
-            />
-            <Text style={[
-              styles.helpfulBtnText,
-              alreadyMarkedHelpful && { color: Colors.accent },
-            ]}>
-              {tr(t.message.helpful, language)}
-            </Text>
-          </Pressable>
+      {(!isOwn && !message.isSystem && !message.hidden) && (
+        <View style={styles.actionRow}>
+          {showHelpfulBtn && (
+            <Pressable
+              onPress={onMarkHelpful}
+              disabled={!!alreadyMarkedHelpful}
+              style={({ pressed }) => [
+                styles.helpfulBtn,
+                alreadyMarkedHelpful && styles.helpfulBtnDone,
+                pressed && !alreadyMarkedHelpful && { opacity: 0.7 },
+              ]}
+            >
+              <Ionicons
+                name={alreadyMarkedHelpful ? 'heart' : 'heart-outline'}
+                size={13}
+                color={alreadyMarkedHelpful ? Colors.accent : Colors.textTertiary}
+              />
+              <Text style={[styles.helpfulBtnText, alreadyMarkedHelpful && { color: Colors.accent }]}>
+                {tr(t.message.helpful, language)}
+              </Text>
+            </Pressable>
+          )}
+          {onReport && (
+            <Pressable
+              onPress={onReport}
+              style={({ pressed }) => [styles.flagBtn, pressed && { opacity: 0.65 }]}
+              hitSlop={8}
+            >
+              <Ionicons name="flag-outline" size={13} color={Colors.textTertiary} />
+              <Text style={styles.flagBtnText}>{tr(t.reportReasons.reportFlag, language)}</Text>
+            </Pressable>
+          )}
         </View>
       )}
     </View>
@@ -322,9 +332,12 @@ const styles = StyleSheet.create({
     color: Colors.warning,
     fontFamily: 'Inter_400Regular',
   },
-  helpfulRow: {
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingLeft: 54,
     paddingBottom: 6,
+    gap: 4,
   },
   helpfulBtn: {
     flexDirection: 'row',
@@ -339,6 +352,20 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accentMuted,
   },
   helpfulBtnText: {
+    fontSize: 11,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.textTertiary,
+  },
+  flagBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    marginLeft: 2,
+  },
+  flagBtnText: {
     fontSize: 11,
     fontFamily: 'Inter_500Medium',
     color: Colors.textTertiary,
