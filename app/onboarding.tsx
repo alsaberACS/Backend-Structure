@@ -192,6 +192,20 @@ export default function OnboardingScreen() {
           />
         </View>
         {error ? <Text style={[styles.errorText, isRTL && { textAlign: 'right' as const }]}>{error}</Text> : null}
+
+        <View style={[styles.privacyPledge, isRTL && { flexDirection: 'row-reverse' as const }]}>
+          <View style={styles.privacyIconWrap}>
+            <Ionicons name="shield-checkmark" size={22} color={Colors.success} />
+          </View>
+          <View style={styles.privacyTextWrap}>
+            <Text style={[styles.privacyTitle, isRTL && { textAlign: 'right' as const }]}>
+              {tr(t.onboarding.privacyPledgeTitle, language)}
+            </Text>
+            <Text style={[styles.privacyBody, isRTL && { textAlign: 'right' as const }]}>
+              {tr(t.onboarding.privacyPledgeBody, language)}
+            </Text>
+          </View>
+        </View>
       </Animated.View>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 8) }]}>
@@ -463,5 +477,41 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'Inter_400Regular',
     color: Colors.error,
+  },
+  privacyPledge: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    backgroundColor: Colors.success + '0E',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.success + '28',
+    padding: 16,
+    marginTop: 8,
+  },
+  privacyIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.success + '1A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  privacyTextWrap: {
+    flex: 1,
+    gap: 4,
+  },
+  privacyTitle: {
+    fontSize: 14,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.success,
+    letterSpacing: 0.1,
+  },
+  privacyBody: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
+    lineHeight: 19,
   },
 });

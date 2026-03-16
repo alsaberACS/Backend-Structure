@@ -16,6 +16,8 @@ const translations = {
     chooseUsername: { en: 'Choose a username', ar: 'اختر اسم مستخدم' },
     usernameHint: { en: 'This is how others will see you in support rooms. Keep it anonymous.', ar: 'هكذا سيراك الآخرون في غرف الدعم. حافظ على خصوصيتك.' },
     usernamePlaceholder: { en: 'e.g. peaceful_soul', ar: 'مثال: روح_هادئة' },
+    privacyPledgeTitle: { en: 'Your privacy is sacred here', ar: 'خصوصيتك مقدّسة هنا' },
+    privacyPledgeBody: { en: 'No name. No email. No personal details — ever. Just a nickname that only you choose. Nestled was built so you can speak freely, without fear.', ar: 'لا اسم. لا بريد إلكتروني. لا أي معلومات شخصية — أبداً. فقط اسم مستعار تختاره أنت. بُنيت Nestled لتتحدث بحرية، بلا خوف.' },
     usernameMinChars: { en: 'Username must be at least 3 characters', ar: 'يجب أن يكون اسم المستخدم 3 أحرف على الأقل' },
     creating: { en: 'Creating...', ar: 'جاري الإنشاء...' },
     continue: { en: 'Continue', ar: 'متابعة' },
