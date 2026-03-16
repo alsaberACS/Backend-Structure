@@ -185,6 +185,8 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
       >
+
+        {/* ─── DARK HERO HEADER ─── */}
         <LinearGradient
           colors={[Colors.hero, Colors.heroMid, Colors.primary]}
           start={{ x: 0, y: 0 }}
@@ -215,28 +217,28 @@ export default function HomeScreen() {
               </Pressable>
             </View>
           </View>
-          <Text style={[styles.greeting, rtlText]}>
-            {greeting},
-          </Text>
+          <Text style={[styles.greeting, rtlText]}>{greeting},</Text>
           <Text style={[styles.username, rtlText]}>{user.username}</Text>
+
+          {/* Live activity pill — sits inside header so it feels attached */}
+          {totalActive > 0 && (
+            <View style={[styles.pulseRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={styles.pulseDot} />
+              <Text style={styles.pulseText}>
+                {totalActive} {tr(t.home.peopleSharing, language)}
+              </Text>
+            </View>
+          )}
         </LinearGradient>
 
-        {totalActive > 0 && (
-          <View style={[styles.pulseRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={styles.pulseDot} />
-            <Text style={[styles.pulseText, rtlText]}>
-              {totalActive} {tr(t.home.peopleSharing, language)}
-            </Text>
-          </View>
-        )}
-
+        {/* ─── SECTION 1: WELCOME GUIDE (new users only) ─── */}
         {checkins.length === 0 && (
-          <View style={styles.guidedCard}>
-            <View style={[styles.guidedTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={styles.guidedTitleIcon}>
+          <View style={styles.card}>
+            <View style={[styles.cardHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={styles.cardIconWrap}>
                 <Ionicons name="sparkles" size={16} color={Colors.primary} />
               </View>
-              <Text style={[styles.guidedTitle, rtlText]}>
+              <Text style={[styles.cardTitle, rtlText]}>
                 {language === 'ar' ? 'مرحباً، ابدأ رحلتك' : 'Welcome — here\'s where to start'}
               </Text>
             </View>
@@ -253,13 +255,18 @@ export default function HomeScreen() {
                       : <Ionicons name={step.ionicon} size={14} color={step.color} />
                     }
                   </View>
-                  <Text style={[styles.guidedStepText, step.done && { textDecorationLine: 'line-through', color: Colors.textTertiary }, isRTL && { textAlign: 'right' }]}>{step.text}</Text>
+                  <Text style={[
+                    styles.guidedStepText,
+                    step.done && { textDecorationLine: 'line-through', color: Colors.textTertiary },
+                    isRTL && { textAlign: 'right' },
+                  ]}>{step.text}</Text>
                 </View>
               ))}
             </View>
           </View>
         )}
 
+        {/* ─── SECTION 2: TODAY'S MOOD ─── */}
         {!todayCheckin ? (
           <Pressable
             onPress={() => {
@@ -273,20 +280,20 @@ export default function HomeScreen() {
             ]}
             testID="checkin-cta"
           >
-              <View style={styles.ctaIconWrap}>
-                <Ionicons name="heart" size={26} color="#FFF" />
-              </View>
-              <View style={styles.ctaContent}>
-                <Text style={[styles.ctaTitle, rtlText]}>{tr(t.home.howAreYouFeeling, language)}</Text>
-                <Text style={[styles.ctaSubtitle, rtlText]}>{tr(t.home.takeAMoment, language)}</Text>
-              </View>
-              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="rgba(255,255,255,0.55)" />
+            <View style={styles.ctaIconWrap}>
+              <Ionicons name="heart" size={26} color="#FFF" />
+            </View>
+            <View style={styles.ctaContent}>
+              <Text style={[styles.ctaTitle, rtlText]}>{tr(t.home.howAreYouFeeling, language)}</Text>
+              <Text style={[styles.ctaSubtitle, rtlText]}>{tr(t.home.takeAMoment, language)}</Text>
+            </View>
+            <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="rgba(255,255,255,0.55)" />
           </Pressable>
         ) : (
-          <View style={styles.todayCard}>
-            <View style={[styles.todayHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
-              <Text style={[styles.todayTitle, rtlText]}>{tr(t.home.todayCheckinComplete, language)}</Text>
+          <View style={styles.card}>
+            <View style={[styles.cardHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="checkmark-circle" size={18} color={Colors.success} />
+              <Text style={[styles.cardTitle, rtlText]}>{tr(t.home.todayCheckinComplete, language)}</Text>
             </View>
             <View style={[styles.todayMoodRow, isRTL && { flexDirection: 'row-reverse' }]}>
               {(() => {
@@ -307,10 +314,27 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {/* ─── SECTION 3: DAILY AFFIRMATION ─── */}
+        <View style={styles.affirmationCard}>
+          <View style={[styles.affirmationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="sparkles" size={14} color={Colors.accent} />
+            <Text style={[styles.affirmationLabel, rtlText]}>
+              {tr(t.home.dailyAffirmation, language)}
+            </Text>
+          </View>
+          <Text style={[styles.affirmationText, rtlText]}>
+            {isRTL ? affirmation.ar : affirmation.en}
+          </Text>
+        </View>
+
+        {/* ─── SECTION 4: YOUR WEEK (mood trend + insight combined) ─── */}
         {last7.length > 1 && (
-          <View style={styles.moodTrendCard}>
-            <View style={[styles.moodTrendHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={[styles.moodTrendLabel, rtlText]}>{tr(t.home.weeklyMood, language)}</Text>
+          <View style={styles.card}>
+            <View style={[styles.cardHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={styles.cardIconWrap}>
+                <Ionicons name="bar-chart" size={15} color={Colors.primary} />
+              </View>
+              <Text style={[styles.cardTitle, rtlText]}>{tr(t.home.weeklyMood, language)}</Text>
               <Pressable onPress={() => setShowMonthlyMood(true)} style={styles.monthlyBtn}>
                 <Text style={styles.monthlyBtnText}>{tr(t.home.monthlyMood, language)}</Text>
               </Pressable>
@@ -328,59 +352,24 @@ export default function HomeScreen() {
                 );
               })}
             </View>
+            {weeklyInsight && (
+              <View style={[styles.insightRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={styles.insightIconWrap}>
+                  <Ionicons name="bulb" size={15} color={Colors.primary} />
+                </View>
+                <Text style={[styles.insightText, isRTL && { textAlign: 'right' }]}>
+                  {language === 'ar'
+                    ? `سجّلت ${weeklyInsight.count} مرات هذا الأسبوع. مزاجك الأكثر شيوعاً: ${weeklyInsight.moodInfo?.labelAr || ''}`
+                    : `${weeklyInsight.count}× check-ins this week · Most common: ${weeklyInsight.moodInfo?.label || ''}`}
+                </Text>
+              </View>
+            )}
           </View>
         )}
 
-        {weeklyInsight && (
-          <View style={[styles.insightCard, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={styles.insightIconWrap}>
-              <Ionicons name="bar-chart" size={22} color={Colors.primary} />
-            </View>
-            <View style={styles.insightContent}>
-              <Text style={[styles.insightLabel, isRTL && { textAlign: 'right' }]}>
-                {language === 'ar' ? 'نظرة أسبوعية' : 'Weekly Insight'}
-              </Text>
-              <Text style={[styles.insightText, isRTL && { textAlign: 'right' }]}>
-                {language === 'ar'
-                  ? `سجّلت ${weeklyInsight.count} مرات هذا الأسبوع. مزاجك الأكثر شيوعاً: ${weeklyInsight.moodInfo?.labelAr || ''}`
-                  : `You checked in ${weeklyInsight.count}× this week. Most common feeling: ${weeklyInsight.moodInfo?.label || ''}`}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        <View style={styles.affirmationCard}>
-          <View style={[styles.affirmationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="sparkles" size={14} color={Colors.accent} />
-            <Text style={[styles.affirmationLabel, rtlText]}>
-              {tr(t.home.dailyAffirmation, language)}
-            </Text>
-          </View>
-          <Text style={[styles.affirmationText, rtlText]}>
-            {isRTL ? affirmation.ar : affirmation.en}
-          </Text>
-        </View>
-
-        <Pressable
-          onPress={() => router.push('/plans')}
-          style={({ pressed }) => [styles.planBanner, pressed && { opacity: 0.9 }, isRTL && { flexDirection: 'row-reverse' }]}
-        >
-          <View style={[styles.planBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons
-              name={user.subscription === 'free' ? 'home-outline' : user.subscription === 'basic' ? 'star-outline' : 'diamond-outline'}
-              size={14}
-              color={Colors.primary}
-            />
-            <Text style={styles.planBadgeText}>{subscriptionLabel} {tr(t.home.plan, language)}</Text>
-          </View>
-          <Text style={[styles.planCta, rtlText]}>
-            {user.subscription === 'free' ? tr(t.home.upgradeForTherapist, language) : tr(t.home.managePlan, language)}
-          </Text>
-          <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={14} color={Colors.textTertiary} />
-        </Pressable>
-
-        <View style={styles.quickActions}>
-          <Text style={[styles.sectionTitle, rtlText]}>{tr(t.home.quickActions, language)}</Text>
+        {/* ─── SECTION 5: CONNECT & SUPPORT (quick actions) ─── */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionHeading, rtlText]}>{tr(t.home.quickActions, language)}</Text>
           <View style={[styles.actionRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <Pressable
               onPress={() => {
@@ -427,9 +416,12 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {privateChats.length > 0 && (
-          <View style={styles.threadsSection}>
-            <Text style={[styles.sectionTitle, rtlText]}>{tr(t.home.therapistConversations, language)}</Text>
+        {/* ─── SECTION 6: ACTIVE CONVERSATIONS ─── */}
+        {(privateChats.length > 0 || supportThreads.length > 0) && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionHeading, rtlText]}>
+              {language === 'ar' ? 'محادثاتك' : 'Your Conversations'}
+            </Text>
             {privateChats.map((chat) => (
               <Pressable
                 key={chat.id}
@@ -450,12 +442,6 @@ export default function HomeScreen() {
                 <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={Colors.textTertiary} />
               </Pressable>
             ))}
-          </View>
-        )}
-
-        {supportThreads.length > 0 && (
-          <View style={styles.threadsSection}>
-            <Text style={[styles.sectionTitle, rtlText]}>{tr(t.home.activeSupportThreads, language)}</Text>
             {supportThreads.map((thread) => {
               const expiresIn = thread.expiresAt ? Math.max(0, Math.ceil((thread.expiresAt - Date.now()) / 3600000)) : 0;
               return (
@@ -484,9 +470,10 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {/* ─── SECTION 7: RECENT CHECK-INS ─── */}
         {recentCheckins.length > 0 && (
-          <View style={styles.historySection}>
-            <Text style={[styles.sectionTitle, rtlText]}>{tr(t.home.recentCheckins, language)}</Text>
+          <View style={styles.section}>
+            <Text style={[styles.sectionHeading, rtlText]}>{tr(t.home.recentCheckins, language)}</Text>
             <View style={styles.historyList}>
               {recentCheckins.map((c) => (
                 <CheckInCard key={c.id} checkin={c} />
@@ -494,6 +481,26 @@ export default function HomeScreen() {
             </View>
           </View>
         )}
+
+        {/* ─── SECTION 8: YOUR PLAN (always last) ─── */}
+        <Pressable
+          onPress={() => router.push('/plans')}
+          style={({ pressed }) => [styles.planBanner, pressed && { opacity: 0.9 }, isRTL && { flexDirection: 'row-reverse' }]}
+        >
+          <View style={[styles.planBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons
+              name={user.subscription === 'free' ? 'home-outline' : user.subscription === 'basic' ? 'star-outline' : 'diamond-outline'}
+              size={14}
+              color={Colors.primary}
+            />
+            <Text style={styles.planBadgeText}>{subscriptionLabel} {tr(t.home.plan, language)}</Text>
+          </View>
+          <Text style={[styles.planCta, rtlText]}>
+            {user.subscription === 'free' ? tr(t.home.upgradeForTherapist, language) : tr(t.home.managePlan, language)}
+          </Text>
+          <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={14} color={Colors.textTertiary} />
+        </Pressable>
+
       </ScrollView>
 
       <Modal
@@ -701,7 +708,58 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   scrollContent: {
-    gap: 20,
+    gap: 14,
+  },
+  card: {
+    backgroundColor: Colors.surface,
+    borderRadius: 18,
+    padding: 18,
+    gap: 14,
+    marginHorizontal: 16,
+    shadowColor: '#1A0A12',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cardIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: Colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+  },
+  section: {
+    gap: 10,
+    paddingHorizontal: 16,
+  },
+  sectionHeading: {
+    fontSize: 17,
+    fontFamily: 'Inter_700Bold',
+    color: Colors.text,
+    letterSpacing: -0.2,
+  },
+  insightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: Colors.primaryMuted,
+    borderRadius: 12,
+    padding: 12,
   },
   headerGradient: {
     paddingHorizontal: 20,
@@ -796,20 +854,34 @@ const styles = StyleSheet.create({
   pulseRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 20,
-    marginTop: -8,
+    gap: 6,
+    marginTop: 14,
   },
   pulseDot: {
-    width: 8,
-    height: 8,
+    width: 7,
+    height: 7,
     borderRadius: 4,
-    backgroundColor: Colors.secondary,
+    backgroundColor: 'rgba(255,255,255,0.65)',
   },
   pulseText: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: 'Inter_500Medium',
-    color: Colors.secondaryDark,
+    color: 'rgba(255,255,255,0.65)',
+  },
+  insightText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.primaryDark,
+    lineHeight: 18,
+  },
+  insightIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: Colors.primary + '20',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   checkinCta: {
     flexDirection: 'row',
@@ -818,7 +890,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 20,
     gap: 14,
-    marginHorizontal: 20,
+    marginHorizontal: 16,
     shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -948,7 +1020,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 18,
     gap: 10,
-    marginHorizontal: 20,
+    marginHorizontal: 16,
     borderLeftWidth: 3,
     borderLeftColor: Colors.primary,
   },
@@ -977,7 +1049,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     gap: 10,
-    marginHorizontal: 20,
+    marginHorizontal: 16,
     borderWidth: 1,
     borderColor: Colors.border,
   },
@@ -1297,47 +1369,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     color: Colors.text,
     flex: 1,
-  },
-  insightCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 16,
-    marginHorizontal: 20,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
-    shadowColor: '#1A1010',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  insightIconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: Colors.primaryMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  insightContent: {
-    flex: 1,
-    gap: 4,
-  },
-  insightLabel: {
-    fontSize: 11,
-    fontFamily: 'Inter_600SemiBold',
-    color: Colors.primaryDark,
-    textTransform: 'uppercase' as const,
-    letterSpacing: 0.5,
-  },
-  insightText: {
-    fontSize: 14,
-    fontFamily: 'Inter_400Regular',
-    color: Colors.text,
-    lineHeight: 20,
   },
   milestoneOverlay: {
     flex: 1,
