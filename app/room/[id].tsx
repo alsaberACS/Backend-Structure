@@ -241,7 +241,7 @@ export default function RoomScreen() {
 
       {aminaReviewing && isPrivate && (
         <View style={[styles.aminaBar, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={{ fontSize: 16 }}>👩‍⚕️</Text>
+          <Ionicons name="medical" size={15} color={Colors.primary} />
           <Text style={[styles.aminaBarText, isRTL && { textAlign: 'right' }]}>
             {language === 'ar' ? 'د. أمينة تراجع ملاحظاتك...' : 'Dr. Amina is reviewing your notes...'}
           </Text>

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, Platform, Image,
+  View, Text, TextInput, Pressable, StyleSheet, Platform, Image, Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +21,16 @@ export default function OnboardingScreen() {
   const [loading, setLoading] = useState(false);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(40)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, { toValue: 1, duration: 700, useNativeDriver: true }),
+      Animated.timing(slideAnim, { toValue: 0, duration: 600, useNativeDriver: true }),
+    ]).start();
+  }, [step]);
+
   const handleLangSwitch = (lang: Language) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setLanguage(lang);
@@ -28,6 +38,8 @@ export default function OnboardingScreen() {
 
   const handleContinue = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    fadeAnim.setValue(0);
+    slideAnim.setValue(30);
     setStep('username');
   };
 
@@ -52,17 +64,20 @@ export default function OnboardingScreen() {
 
   const features = [
     {
-      icon: 'heart-outline' as const,
+      icon: 'heart' as const,
+      color: Colors.primary,
       label: tr(t.onboarding.featureDailyCheckins, language),
       desc: tr(t.onboarding.featureDailyCheckinsDesc, language),
     },
     {
-      icon: 'chatbubbles-outline' as const,
+      icon: 'chatbubbles' as const,
+      color: Colors.secondary,
       label: tr(t.onboarding.featureSupportRooms, language),
       desc: tr(t.onboarding.featureSupportRoomsDesc, language),
     },
     {
-      icon: 'shield-checkmark-outline' as const,
+      icon: 'shield-checkmark' as const,
+      color: Colors.sky,
       label: tr(t.onboarding.featureSafeAnonymous, language),
       desc: tr(t.onboarding.featureSafeAnonymousDesc, language),
     },
@@ -71,8 +86,12 @@ export default function OnboardingScreen() {
   if (step === 'welcome') {
     return (
       <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-        <View style={styles.hero}>
-          <View style={styles.langToggle}>
+        <View style={styles.heroPanel}>
+          <View style={styles.decorCircle1} />
+          <View style={styles.decorCircle2} />
+          <View style={styles.decorCircle3} />
+
+          <View style={[styles.langToggle, isRTL && { alignSelf: 'flex-end' }]}>
             <Pressable
               onPress={() => handleLangSwitch('en')}
               style={[styles.langPill, language === 'en' && styles.langPillActive]}
@@ -87,94 +106,95 @@ export default function OnboardingScreen() {
             </Pressable>
           </View>
 
-          <View style={styles.logoArea}>
-            <Image
-              source={require('@/assets/images/icon.png')}
-              style={styles.logoMark}
-              resizeMode="contain"
-            />
+          <Animated.View style={[styles.logoArea, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
+            <View style={styles.logoRing}>
+              <Image
+                source={require('@/assets/images/icon.png')}
+                style={styles.logoMark}
+                resizeMode="contain"
+              />
+            </View>
             <Text style={styles.appName}>Nestled</Text>
             <Text style={[styles.tagline, isRTL && { textAlign: 'right' as const }]}>
               {tr(t.onboarding.tagline, language)}
             </Text>
-          </View>
+          </Animated.View>
         </View>
 
-        <View style={styles.body}>
+        <View style={styles.bottomCard}>
           <View style={styles.featureList}>
             {features.map((f, i) => (
               <View key={i} style={[styles.featureRow, isRTL && { flexDirection: 'row-reverse' as const }]}>
-                <View style={styles.featureIcon}>
-                  <Ionicons name={f.icon} size={20} color={Colors.primary} />
+                <View style={[styles.featureIcon, { backgroundColor: f.color + '15' }]}>
+                  <Ionicons name={f.icon} size={20} color={f.color} />
                 </View>
-                <View style={styles.featureText}>
+                <View style={[styles.featureText, isRTL && { alignItems: 'flex-end' }]}>
                   <Text style={[styles.featureLabel, isRTL && { textAlign: 'right' as const }]}>{f.label}</Text>
                   <Text style={[styles.featureDesc, isRTL && { textAlign: 'right' as const }]}>{f.desc}</Text>
                 </View>
               </View>
             ))}
           </View>
-        </View>
 
-        <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 24) }]}>
-          <Pressable
-            onPress={handleContinue}
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
-            ]}
-            testID="get-started-btn"
-          >
-            <Text style={styles.primaryBtnText}>{tr(t.onboarding.getStarted, language)}</Text>
-          </Pressable>
-          <Text style={styles.disclaimer}>{tr(t.onboarding.disclaimer, language)}</Text>
+          <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 8) }]}>
+            <Pressable
+              onPress={handleContinue}
+              style={({ pressed }) => [
+                styles.primaryBtn,
+                pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
+              ]}
+              testID="get-started-btn"
+            >
+              <Text style={styles.primaryBtnText}>{tr(t.onboarding.getStarted, language)}</Text>
+              <Ionicons name={isRTL ? 'arrow-back' : 'arrow-forward'} size={18} color="#FFF" />
+            </Pressable>
+            <Text style={styles.disclaimer}>{tr(t.onboarding.disclaimer, language)}</Text>
+          </View>
         </View>
       </View>
     );
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <View style={styles.usernameSection}>
-        <Pressable onPress={() => setStep('welcome')} style={styles.backBtn}>
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color={Colors.text} />
-        </Pressable>
+    <Animated.View style={[styles.usernameContainer, { paddingTop: insets.top + webTopInset, opacity: fadeAnim }]}>
+      <Pressable onPress={() => { setStep('welcome'); fadeAnim.setValue(0); slideAnim.setValue(30); }} style={[styles.backBtn, isRTL && { alignSelf: 'flex-end' }]}>
+        <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color={Colors.text} />
+      </Pressable>
 
-        <View style={styles.usernameContent}>
-          <View style={[styles.usernameLogoRow, isRTL && { flexDirection: 'row-reverse' as const }]}>
-            <Image
-              source={require('@/assets/images/icon.png')}
-              style={styles.usernameLogoSmall}
-              resizeMode="contain"
-            />
-            <Text style={styles.usernameAppName}>Nestled</Text>
+      <Animated.View style={[styles.usernameContent, { transform: [{ translateY: slideAnim }] }]}>
+        <View style={[styles.brandRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={styles.brandMiniLogo}>
+            <Image source={require('@/assets/images/icon.png')} style={styles.brandMiniImg} resizeMode="contain" />
           </View>
-          <Text style={[styles.usernameTitle, isRTL && { textAlign: 'right' as const }]}>
-            {tr(t.onboarding.chooseUsername, language)}
-          </Text>
-          <Text style={[styles.usernameSubtitle, isRTL && { textAlign: 'right' as const }]}>
-            {tr(t.onboarding.usernameHint, language)}
-          </Text>
+          <Text style={styles.brandMiniName}>Nestled</Text>
+        </View>
 
+        <Text style={[styles.usernameTitle, isRTL && { textAlign: 'right' as const }]}>
+          {tr(t.onboarding.chooseUsername, language)}
+        </Text>
+        <Text style={[styles.usernameSubtitle, isRTL && { textAlign: 'right' as const }]}>
+          {tr(t.onboarding.usernameHint, language)}
+        </Text>
+
+        <View style={styles.inputWrap}>
+          <Ionicons name="person-outline" size={18} color={Colors.textTertiary} style={styles.inputIcon} />
           <TextInput
-            style={[styles.input, isRTL && { textAlign: 'right' as const }]}
+            style={[styles.input, isRTL && { textAlign: 'right' as const, paddingRight: 16, paddingLeft: 44 }]}
             value={username}
-            onChangeText={(val) => {
-              setUsername(val);
-              setError('');
-            }}
+            onChangeText={(val) => { setUsername(val); setError(''); }}
             placeholder={tr(t.onboarding.usernamePlaceholder, language)}
             placeholderTextColor={Colors.textTertiary}
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={20}
+            autoFocus
             testID="username-input"
           />
-          {error ? <Text style={[styles.errorText, isRTL && { textAlign: 'right' as const }]}>{error}</Text> : null}
         </View>
-      </View>
+        {error ? <Text style={[styles.errorText, isRTL && { textAlign: 'right' as const }]}>{error}</Text> : null}
+      </Animated.View>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 24) }]}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 8) }]}>
         <Pressable
           onPress={handleCreate}
           disabled={loading || username.trim().length < 3}
@@ -188,32 +208,59 @@ export default function OnboardingScreen() {
           <Text style={styles.primaryBtnText}>
             {loading ? tr(t.onboarding.creating, language) : tr(t.onboarding.continue, language)}
           </Text>
+          {!loading && <Ionicons name={isRTL ? 'arrow-back' : 'arrow-forward'} size={18} color="#FFF" />}
         </Pressable>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
-  },
-  hero: {
     backgroundColor: Colors.primary,
-    paddingTop: 20,
-    paddingBottom: 44,
+  },
+  heroPanel: {
+    flex: 1,
     paddingHorizontal: 28,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+    paddingTop: 16,
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  decorCircle1: {
+    position: 'absolute',
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    top: -60,
+    right: -80,
+  },
+  decorCircle2: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    bottom: 20,
+    left: -50,
+  },
+  decorCircle3: {
+    position: 'absolute',
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    top: 60,
+    right: 20,
   },
   langToggle: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(0,0,0,0.12)',
     borderRadius: 22,
     padding: 3,
     alignSelf: 'flex-start',
-    marginBottom: 36,
+    marginBottom: 40,
   },
   langPill: {
     paddingHorizontal: 18,
@@ -221,65 +268,75 @@ const styles = StyleSheet.create({
     borderRadius: 19,
   },
   langPillActive: {
-    backgroundColor: 'rgba(255,255,255,0.28)',
+    backgroundColor: 'rgba(255,255,255,0.22)',
   },
   langPillText: {
     fontSize: 13,
     fontFamily: 'Inter_600SemiBold',
-    color: 'rgba(255,255,255,0.55)',
+    color: 'rgba(255,255,255,0.5)',
   },
   langPillTextActive: {
     color: '#FFF',
   },
   logoArea: {
-    gap: 10,
+    gap: 12,
+    paddingBottom: 28,
+  },
+  logoRing: {
+    width: 88,
+    height: 88,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    padding: 6,
+    marginBottom: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
   },
   logoMark: {
-    width: 72,
-    height: 72,
+    width: '100%',
+    height: '100%',
     borderRadius: 20,
-    overflow: 'hidden',
-    marginBottom: 4,
   },
   appName: {
-    fontSize: 36,
+    fontSize: 42,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
-    letterSpacing: -0.5,
+    letterSpacing: -1,
   },
   tagline: {
-    fontSize: 16,
+    fontSize: 17,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.75)',
-    lineHeight: 23,
+    color: 'rgba(255,255,255,0.72)',
+    lineHeight: 25,
+    maxWidth: 280,
   },
-  body: {
-    flex: 1,
+  bottomCard: {
+    backgroundColor: '#FFF',
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
     paddingHorizontal: 28,
-    paddingTop: 36,
-    justifyContent: 'center',
+    paddingTop: 32,
+    gap: 24,
   },
   featureList: {
-    gap: 24,
+    gap: 20,
   },
   featureRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 16,
   },
   featureIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: Colors.primaryMuted,
+    width: 46,
+    height: 46,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   featureText: {
     flex: 1,
-    gap: 3,
-    paddingTop: 2,
+    gap: 2,
   },
   featureLabel: {
     fontSize: 15,
@@ -293,20 +350,21 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   footer: {
-    paddingHorizontal: 28,
-    paddingTop: 16,
-    gap: 14,
+    gap: 12,
     alignItems: 'center',
   },
   primaryBtn: {
     alignSelf: 'stretch',
     backgroundColor: Colors.primary,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingVertical: 17,
     alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
   },
   primaryBtnDisabled: {
-    opacity: 0.38,
+    opacity: 0.35,
   },
   primaryBtnText: {
     fontSize: 16,
@@ -319,9 +377,11 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     color: Colors.textTertiary,
     textAlign: 'center',
+    lineHeight: 17,
   },
-  usernameSection: {
+  usernameContainer: {
     flex: 1,
+    backgroundColor: Colors.background,
     paddingHorizontal: 28,
   },
   backBtn: {
@@ -335,50 +395,69 @@ const styles = StyleSheet.create({
   usernameContent: {
     flex: 1,
     justifyContent: 'center',
-    gap: 14,
+    gap: 12,
     paddingBottom: 80,
   },
-  usernameLogoRow: {
+  brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 4,
+    marginBottom: 20,
   },
-  usernameLogoSmall: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    overflow: 'hidden',
+  brandMiniLogo: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: Colors.primaryMuted,
+    padding: 3,
+    borderWidth: 1,
+    borderColor: Colors.primary + '30',
   },
-  usernameAppName: {
-    fontSize: 15,
+  brandMiniImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 8,
+  },
+  brandMiniName: {
+    fontSize: 17,
     fontFamily: 'Inter_700Bold',
     color: Colors.primary,
-    letterSpacing: 0.2,
+    letterSpacing: -0.3,
   },
   usernameTitle: {
-    fontSize: 28,
+    fontSize: 30,
     fontFamily: 'Inter_700Bold',
     color: Colors.text,
-    letterSpacing: -0.3,
+    letterSpacing: -0.5,
+    lineHeight: 36,
   },
   usernameSubtitle: {
     fontSize: 15,
     fontFamily: 'Inter_400Regular',
     color: Colors.textSecondary,
     lineHeight: 22,
+    marginBottom: 8,
+  },
+  inputWrap: {
+    position: 'relative',
+  },
+  inputIcon: {
+    position: 'absolute',
+    left: 15,
+    top: 15,
+    zIndex: 1,
   },
   input: {
     backgroundColor: Colors.surfaceElevated,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1.5,
     borderColor: Colors.border,
     paddingHorizontal: 16,
+    paddingLeft: 44,
     paddingVertical: 15,
     fontSize: 16,
     fontFamily: 'Inter_500Medium',
     color: Colors.text,
-    marginTop: 4,
   },
   errorText: {
     fontSize: 13,

@@ -178,6 +178,12 @@ export default function HomeScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
       >
         <View style={styles.headerGradient}>
+          <View style={styles.headerDecorCircle} />
+          <Image
+            source={require('@/assets/images/icon.png')}
+            style={styles.headerWatermark}
+            resizeMode="contain"
+          />
           <View style={[styles.brandRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.brandLeft, isRTL && { flexDirection: 'row-reverse' }]}>
               <Image
@@ -190,7 +196,7 @@ export default function HomeScreen() {
             <View style={styles.headerRight}>
               {streakData.currentStreak > 0 && (
                 <View style={[styles.streakPill, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <Text style={{ fontSize: 14 }}>🔥</Text>
+                  <Ionicons name="flame" size={14} color="rgba(255,255,255,0.9)" />
                   <Text style={styles.streakText}>{streakData.currentStreak}</Text>
                 </View>
               )}
@@ -205,8 +211,9 @@ export default function HomeScreen() {
             </View>
           </View>
           <Text style={[styles.greeting, rtlText]}>
-            {greeting}, <Text style={styles.username}>{user.username}</Text>
+            {greeting},
           </Text>
+          <Text style={[styles.username, rtlText]}>{user.username}</Text>
         </View>
 
         {totalActive > 0 && (
@@ -220,18 +227,26 @@ export default function HomeScreen() {
 
         {checkins.length === 0 && (
           <View style={styles.guidedCard}>
-            <Text style={[styles.guidedTitle, rtlText]}>
-              {language === 'ar' ? '👋 مرحباً، ابدأ رحلتك' : '👋 Welcome — here\'s where to start'}
-            </Text>
+            <View style={[styles.guidedTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={styles.guidedTitleIcon}>
+                <Ionicons name="sparkles" size={16} color={Colors.primary} />
+              </View>
+              <Text style={[styles.guidedTitle, rtlText]}>
+                {language === 'ar' ? 'مرحباً، ابدأ رحلتك' : 'Welcome — here\'s where to start'}
+              </Text>
+            </View>
             <View style={styles.guidedSteps}>
               {[
-                { icon: '💛', text: language === 'ar' ? 'سجّل مزاجك اليوم' : 'Log how you feel today', done: !!todayCheckin },
-                { icon: '💬', text: language === 'ar' ? 'تصفح غرف الدعم' : 'Browse a support room', done: false },
-                { icon: '✨', text: language === 'ar' ? 'اقرأ التأكيد اليومي' : 'Read your daily affirmation', done: false },
+                { ionicon: 'heart' as const, color: Colors.primary, text: language === 'ar' ? 'سجّل مزاجك اليوم' : 'Log how you feel today', done: !!todayCheckin },
+                { ionicon: 'chatbubbles' as const, color: Colors.secondary, text: language === 'ar' ? 'تصفح غرف الدعم' : 'Browse a support room', done: false },
+                { ionicon: 'star' as const, color: Colors.accent, text: language === 'ar' ? 'اقرأ التأكيد اليومي' : 'Read your daily affirmation', done: false },
               ].map((step, i) => (
                 <View key={i} style={[styles.guidedStep, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <View style={[styles.guidedStepDot, step.done && { backgroundColor: Colors.success }]}>
-                    <Text style={{ fontSize: 14 }}>{step.done ? '✓' : step.icon}</Text>
+                  <View style={[styles.guidedStepDot, step.done && { backgroundColor: Colors.success + '20', borderColor: Colors.success }]}>
+                    {step.done
+                      ? <Ionicons name="checkmark" size={14} color={Colors.success} />
+                      : <Ionicons name={step.ionicon} size={14} color={step.color} />
+                    }
                   </View>
                   <Text style={[styles.guidedStepText, step.done && { textDecorationLine: 'line-through', color: Colors.textTertiary }, isRTL && { textAlign: 'right' }]}>{step.text}</Text>
                 </View>
@@ -254,7 +269,7 @@ export default function HomeScreen() {
             testID="checkin-cta"
           >
               <View style={styles.ctaIconWrap}>
-                <Text style={{ fontSize: 26 }}>💛</Text>
+                <Ionicons name="heart" size={26} color="#FFF" />
               </View>
               <View style={styles.ctaContent}>
                 <Text style={[styles.ctaTitle, rtlText]}>{tr(t.home.howAreYouFeeling, language)}</Text>
@@ -265,7 +280,7 @@ export default function HomeScreen() {
         ) : (
           <View style={styles.todayCard}>
             <View style={[styles.todayHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={{ fontSize: 18 }}>✅</Text>
+              <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
               <Text style={[styles.todayTitle, rtlText]}>{tr(t.home.todayCheckinComplete, language)}</Text>
             </View>
             <View style={[styles.todayMoodRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -314,11 +329,11 @@ export default function HomeScreen() {
         {weeklyInsight && (
           <View style={[styles.insightCard, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={styles.insightIconWrap}>
-              <Text style={{ fontSize: 28 }}>{weeklyInsight.moodInfo?.emoji || '📊'}</Text>
+              <Ionicons name="bar-chart" size={22} color={Colors.primary} />
             </View>
             <View style={styles.insightContent}>
               <Text style={[styles.insightLabel, isRTL && { textAlign: 'right' }]}>
-                {language === 'ar' ? '📊 نظرة أسبوعية' : '📊 Weekly Insight'}
+                {language === 'ar' ? 'نظرة أسبوعية' : 'Weekly Insight'}
               </Text>
               <Text style={[styles.insightText, isRTL && { textAlign: 'right' }]}>
                 {language === 'ar'
@@ -331,7 +346,7 @@ export default function HomeScreen() {
 
         <View style={styles.affirmationCard}>
           <View style={[styles.affirmationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={{ fontSize: 14 }}>✨</Text>
+            <Ionicons name="sparkles" size={14} color={Colors.accent} />
             <Text style={[styles.affirmationLabel, rtlText]}>
               {tr(t.home.dailyAffirmation, language)}
             </Text>
@@ -519,7 +534,9 @@ export default function HomeScreen() {
       >
         <View style={styles.milestoneOverlay}>
           <View style={[styles.milestoneSheet, { paddingBottom: insets.bottom + 24 }]}>
-            <Text style={styles.milestoneConfetti}>🎉</Text>
+            <View style={styles.milestoneConfettiWrap}>
+              <Ionicons name="ribbon" size={42} color={Colors.accent} />
+            </View>
             <Text style={styles.milestoneNumber}>{pendingMilestone}</Text>
             <Text style={styles.milestoneDays}>{language === 'ar' ? 'يوم متتالي' : 'Day Streak'}</Text>
             <Text style={styles.milestoneMsg}>
@@ -528,7 +545,7 @@ export default function HomeScreen() {
                 : 'Your consistency is inspiring. You\'re building something real.'}
             </Text>
             <View style={[styles.milestoneStreakPill]}>
-              <Text style={{ fontSize: 20 }}>🔥</Text>
+              <Ionicons name="flame" size={18} color={Colors.accent} />
               <Text style={styles.milestoneStreakLabel}>
                 {language === 'ar' ? `${pendingMilestone} يوم` : `${pendingMilestone} days strong`}
               </Text>
@@ -537,7 +554,8 @@ export default function HomeScreen() {
               onPress={() => { setShowMilestoneModal(false); clearPendingMilestone(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); }}
               style={styles.milestoneCta}
             >
-              <Text style={styles.milestoneCtaText}>{language === 'ar' ? 'شكراً 💛' : 'Keep going 💛'}</Text>
+              <Ionicons name="heart" size={16} color="#FFF" />
+              <Text style={styles.milestoneCtaText}>{language === 'ar' ? 'شكراً' : 'Keep going'}</Text>
             </Pressable>
           </View>
         </View>
@@ -571,7 +589,7 @@ export default function HomeScreen() {
           <View style={[styles.messageFormSheet, { paddingBottom: insets.bottom + 16 }]}>
             <View style={[styles.aminaMiniCard, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={styles.aminaMiniPortrait}>
-                <Text style={{ fontSize: 28 }}>👩‍⚕️</Text>
+                <Ionicons name="medical" size={24} color={Colors.primary} />
               </View>
               <View style={styles.aminaMiniInfo}>
                 <Text style={[styles.aminaMiniName, isRTL && { textAlign: 'right' }]}>Dr. Amina Hassan</Text>
@@ -641,14 +659,34 @@ const styles = StyleSheet.create({
   headerGradient: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 28,
-    gap: 12,
+    paddingTop: 12,
+    paddingBottom: 32,
+    overflow: 'hidden',
+    gap: 4,
+  },
+  headerDecorCircle: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    top: -80,
+    right: -60,
+  },
+  headerWatermark: {
+    position: 'absolute',
+    width: 130,
+    height: 130,
+    borderRadius: 36,
+    right: -20,
+    bottom: -30,
+    opacity: 0.08,
   },
   brandRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 16,
   },
   brandLeft: {
     flexDirection: 'row',
@@ -656,13 +694,13 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   brandMark: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 9,
     overflow: 'hidden',
   },
   brandName: {
-    fontSize: 20,
+    fontSize: 19,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
     letterSpacing: -0.3,
@@ -673,14 +711,17 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   greeting: {
-    fontSize: 22,
+    fontSize: 15,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.88)',
+    color: 'rgba(255,255,255,0.7)',
+    letterSpacing: 0.1,
   },
   username: {
-    fontSize: 22,
+    fontSize: 28,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
+    letterSpacing: -0.5,
+    marginTop: 2,
   },
   avatarBtn: {
     width: 42,
@@ -1161,18 +1202,37 @@ const styles = StyleSheet.create({
     color: '#FFF',
   },
   guidedCard: {
-    backgroundColor: Colors.surfaceElevated,
+    backgroundColor: Colors.surface,
     borderRadius: 18,
     padding: 18,
     gap: 14,
     marginHorizontal: 20,
     borderWidth: 1,
     borderColor: Colors.primaryMuted,
+    shadowColor: '#1A1010',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  guidedTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  guidedTitleIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    backgroundColor: Colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   guidedTitle: {
     fontSize: 15,
     fontFamily: 'Inter_600SemiBold',
     color: Colors.text,
+    flex: 1,
   },
   guidedSteps: {
     gap: 10,
@@ -1183,10 +1243,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   guidedStepDot: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: Colors.primaryMuted,
+    borderWidth: 1.5,
+    borderColor: Colors.primaryMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1253,8 +1315,14 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 360,
   },
-  milestoneConfetti: {
-    fontSize: 48,
+  milestoneConfettiWrap: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: Colors.accent + '15',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
   },
   milestoneNumber: {
     fontSize: 64,
@@ -1290,6 +1358,9 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
   milestoneCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: Colors.primary,
     borderRadius: 16,
     paddingVertical: 16,

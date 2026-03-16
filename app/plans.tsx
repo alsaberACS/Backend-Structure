@@ -97,7 +97,7 @@ export default function PlansScreen() {
           <View style={[styles.aminaCardInner, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={styles.aminaPortraitWrap}>
               <View style={styles.aminaPortrait}>
-                <Text style={styles.aminaPortraitEmoji}>👩‍⚕️</Text>
+                <Ionicons name="medical" size={28} color={Colors.primary} />
               </View>
               <View style={styles.aminaOnlineDot} />
             </View>
@@ -155,8 +155,9 @@ export default function PlansScreen() {
             >
               {plan.tier === 'premium' && !isCurrent && (
                 <View style={styles.popularBadge}>
+                  <Ionicons name="star" size={11} color="#FFF" />
                   <Text style={styles.popularBadgeText}>
-                    {language === 'ar' ? '✨ الأكثر شيوعاً' : '✨ Most Popular'}
+                    {language === 'ar' ? 'الأكثر شيوعاً' : 'Most Popular'}
                   </Text>
                 </View>
               )}
@@ -337,9 +338,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Colors.primary + '40',
   },
-  aminaPortraitEmoji: {
-    fontSize: 36,
-  },
   aminaOnlineDot: {
     position: 'absolute',
     bottom: 2,
@@ -429,16 +427,19 @@ const styles = StyleSheet.create({
     borderColor: Colors.accent + '40',
   },
   popularBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     alignSelf: 'flex-start',
-    backgroundColor: Colors.accent + '15',
-    paddingHorizontal: 12,
+    backgroundColor: Colors.accent,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
   },
   popularBadgeText: {
     fontSize: 11,
     fontFamily: 'Inter_600SemiBold',
-    color: Colors.accent,
+    color: '#FFF',
   },
   currentBadge: {
     alignSelf: 'flex-start',

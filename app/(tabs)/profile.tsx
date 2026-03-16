@@ -150,6 +150,8 @@ export default function ProfileScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
       >
         <View style={styles.profileHeader}>
+          <View style={styles.profileHeaderDecor1} />
+          <View style={styles.profileHeaderDecor2} />
           <Pressable
             onPress={() => { setShowAvatarPicker(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
             style={styles.avatarLargeWrap}
@@ -185,13 +187,16 @@ export default function ProfileScreen() {
 
         {(user.subscription === 'basic' || user.subscription === 'premium') && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              {language === 'ar' ? '🛡️ تجميد الاستمرارية' : '🛡️ Streak Freeze'}
-            </Text>
+            <View style={[styles.sectionTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="shield-checkmark" size={15} color={Colors.text} />
+              <Text style={styles.sectionTitle}>
+                {language === 'ar' ? 'تجميد الاستمرارية' : 'Streak Freeze'}
+              </Text>
+            </View>
             <View style={styles.freezeCard}>
               <View style={[styles.freezeRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.freezeIconWrap}>
-                  <Text style={{ fontSize: 24 }}>🧊</Text>
+                  <Ionicons name="snow" size={22} color={Colors.sky} />
                 </View>
                 <View style={styles.freezeInfo}>
                   <Text style={[styles.freezeTitle, isRTL && { textAlign: 'right' }]}>
@@ -221,9 +226,10 @@ export default function ProfileScreen() {
                   </Text>
                 </Pressable>
               ) : (
-                <View style={styles.freezeBtnUsed}>
+                <View style={[styles.freezeBtnUsed, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="checkmark-circle" size={16} color={Colors.success} />
                   <Text style={styles.freezeBtnUsedText}>
-                    {language === 'ar' ? '✓ تم استخدام التجميد' : '✓ Freeze used'}
+                    {language === 'ar' ? 'تم استخدام التجميد' : 'Freeze used'}
                   </Text>
                 </View>
               )}
@@ -574,11 +580,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     backgroundColor: Colors.primary,
-    paddingTop: 24,
-    paddingBottom: 32,
+    paddingTop: 28,
+    paddingBottom: 36,
     paddingHorizontal: 20,
     marginHorizontal: -20,
     marginTop: -8,
+    overflow: 'hidden',
+  },
+  profileHeaderDecor1: {
+    position: 'absolute',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    top: -90,
+    left: -70,
+  },
+  profileHeaderDecor2: {
+    position: 'absolute',
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    bottom: -40,
+    right: -30,
   },
   avatarLargeWrap: {
     position: 'relative',
@@ -657,6 +682,11 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 14,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   sectionTitle: {
     fontSize: 18,
@@ -966,6 +996,9 @@ const styles = StyleSheet.create({
     color: '#FFF',
   },
   freezeBtnUsed: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: Colors.surfaceElevated,
     borderRadius: 14,
     paddingVertical: 13,

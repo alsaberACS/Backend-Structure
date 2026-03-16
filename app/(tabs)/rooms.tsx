@@ -15,7 +15,7 @@ import { useLanguage, tr } from '@/lib/i18n';
 export default function RoomsScreen() {
   const insets = useSafeAreaInsets();
   const { rooms, consents, giveConsent, user } = useApp();
-  const { language, t } = useLanguage();
+  const { language, t, isRTL } = useLanguage();
   const [consentRoom, setConsentRoom] = useState<string | null>(null);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
@@ -43,8 +43,12 @@ export default function RoomsScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>{tr(t.rooms.title, language)}</Text>
-        <Text style={styles.subtitle}>{tr(t.rooms.subtitle, language)}</Text>
+        <View style={styles.headerDecorCircle} />
+        <View style={[styles.headerBrand, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Ionicons name="chatbubbles" size={18} color="rgba(255,255,255,0.7)" />
+        </View>
+        <Text style={[styles.title, isRTL && { textAlign: 'right' }]}>{tr(t.rooms.title, language)}</Text>
+        <Text style={[styles.subtitle, isRTL && { textAlign: 'right' }]}>{tr(t.rooms.subtitle, language)}</Text>
       </View>
 
       <ScrollView
@@ -99,19 +103,37 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 28,
+    paddingTop: 14,
+    paddingBottom: 32,
     gap: 4,
+    overflow: 'hidden',
+  },
+  headerDecorCircle: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    top: -80,
+    right: -50,
+  },
+  headerBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 10,
   },
   title: {
-    fontSize: 26,
+    fontSize: 30,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
+    letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 14,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(255,255,255,0.72)',
+    marginTop: 2,
   },
   scrollContent: {
     paddingHorizontal: 20,
