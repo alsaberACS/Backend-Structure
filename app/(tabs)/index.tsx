@@ -17,7 +17,7 @@ import { getDailyAffirmation } from '@/lib/affirmations';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed, streakData, pendingMilestone, clearPendingMilestone } = useApp();
+  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed, streakData, pendingMilestone, clearPendingMilestone, pendingBadge, clearPendingBadge } = useApp();
   const { language, t, isRTL } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const affirmation = getDailyAffirmation();
@@ -78,12 +78,19 @@ export default function HomeScreen() {
   const [showTherapistConsent, setShowTherapistConsent] = useState(false);
   const [showMessageForm, setShowMessageForm] = useState(false);
   const [showMilestoneModal, setShowMilestoneModal] = useState(false);
+  const [showBadgeModal, setShowBadgeModal] = useState(false);
 
   React.useEffect(() => {
     if (pendingMilestone) {
       setShowMilestoneModal(true);
     }
   }, [pendingMilestone]);
+
+  React.useEffect(() => {
+    if (pendingBadge) {
+      setShowBadgeModal(true);
+    }
+  }, [pendingBadge]);
 
   function getWeeklyInsight() {
     const now = new Date();
@@ -556,6 +563,48 @@ export default function HomeScreen() {
             >
               <Ionicons name="heart" size={16} color="#FFF" />
               <Text style={styles.milestoneCtaText}>{language === 'ar' ? 'شكراً' : 'Keep going'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Badge Unlocked Celebration Modal */}
+      <Modal
+        visible={showBadgeModal && !!pendingBadge}
+        animationType="fade"
+        transparent
+        onRequestClose={() => { setShowBadgeModal(false); clearPendingBadge(); }}
+      >
+        <View style={styles.milestoneOverlay}>
+          <View style={[styles.milestoneSheet, { paddingBottom: insets.bottom + 24 }]}>
+            {/* Glowing badge icon */}
+            <View style={stylesBadge.iconRing}>
+              <Text style={stylesBadge.badgeEmoji}>{pendingBadge?.emoji}</Text>
+            </View>
+
+            <Text style={stylesBadge.tagLine}>
+              {tr(t.badges.helpfulTagsReceived, language)}
+            </Text>
+            <Text style={styles.milestoneNumber}>{pendingBadge?.emoji}</Text>
+            <Text style={styles.milestoneDays}>
+              {pendingBadge ? tr(t.badges[pendingBadge.key as keyof typeof t.badges] as any, language) : ''}
+            </Text>
+            <Text style={stylesBadge.descText}>
+              {pendingBadge ? tr(t.badges[`${pendingBadge.key}Desc` as keyof typeof t.badges] as any, language) : ''}
+            </Text>
+            <Text style={styles.milestoneMsg}>{tr(t.badges.badgeEarnedSub, language)}</Text>
+
+            <Pressable
+              testID="badge-modal-cta"
+              onPress={() => {
+                setShowBadgeModal(false);
+                clearPendingBadge();
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              }}
+              style={styles.milestoneCta}
+            >
+              <Ionicons name="heart" size={16} color="#FFF" />
+              <Text style={styles.milestoneCtaText}>{tr(t.badges.badgeEarnedCta, language)}</Text>
             </Pressable>
           </View>
         </View>
@@ -1421,5 +1470,37 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: 'Inter_500Medium',
     color: Colors.success,
+  },
+});
+
+const stylesBadge = StyleSheet.create({
+  iconRing: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: Colors.accent + '18',
+    borderWidth: 2,
+    borderColor: Colors.accent + '40',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  badgeEmoji: {
+    fontSize: 44,
+  },
+  tagLine: {
+    fontSize: 13,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.textSecondary,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  descText: {
+    fontSize: 16,
+    fontFamily: 'Inter_500Medium',
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: 4,
   },
 });

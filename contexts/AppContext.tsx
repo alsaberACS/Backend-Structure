@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { getData, setData, KEYS } from '@/lib/storage';
 import type {
   User, CheckIn, Room, Message, AppNotification, MoodType,
-  SupportRequest, TherapistQueueItem, Report, SubscriptionTier, BadgeKey, StreakData,
+  SupportRequest, TherapistQueueItem, Report, SubscriptionTier, BadgeKey, StreakData, Badge,
 } from '@/lib/types';
 import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS, PREMIUM_THREAD_TTL_HOURS, THERAPIST_MESSAGE_LIMITS, BADGES, STREAK_MILESTONES } from '@/lib/types';
 
@@ -43,6 +43,8 @@ interface AppContextValue {
   isLoading: boolean;
   pendingMilestone: number | null;
   clearPendingMilestone: () => void;
+  pendingBadge: Badge | null;
+  clearPendingBadge: () => void;
   setAvatar: (emoji: string) => Promise<void>;
   useStreakFreeze: () => Promise<void>;
 }
@@ -227,6 +229,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [streakData, setStreakData] = useState<StreakData>({ currentStreak: 0, longestStreak: 0, lastCheckinDate: null });
   const [isLoading, setIsLoading] = useState(true);
   const [pendingMilestone, setPendingMilestone] = useState<number | null>(null);
+  const [pendingBadge, setPendingBadge] = useState<Badge | null>(null);
 
   useEffect(() => {
     loadData();
@@ -673,6 +676,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPendingMilestone(null);
   }, []);
 
+  const clearPendingBadge = useCallback(() => {
+    setPendingBadge(null);
+  }, []);
+
   const setAvatar = useCallback(async (emoji: string) => {
     if (!user) return;
     const updated = { ...user, avatarEmoji: emoji };
@@ -725,6 +732,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const newScore = newReputation[msg.senderId];
     const newBadge = BADGES.find((b) => b.threshold === newScore);
     const newNotifs: AppNotification[] = [];
+
+    if (newBadge && msg.senderId === user.id) {
+      setPendingBadge(newBadge);
+    }
 
     if (newBadge) {
       newNotifs.push({
@@ -842,6 +853,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     isLoading,
     pendingMilestone,
     clearPendingMilestone,
+    pendingBadge,
+    clearPendingBadge,
     setAvatar,
     useStreakFreeze: useStreakFreezeCallback,
   }), [
@@ -851,7 +864,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     blockedUsers, blockUser, supportRequests, requestSupport,
     therapistQueue, requestTherapist, canMessageTherapist, therapistMessagesUsed,
     reports, reportContent, reputation, earnedBadges, markMessageHelpful, addReaction, streakData, isLoading,
-    pendingMilestone, clearPendingMilestone, setAvatar, useStreakFreezeCallback,
+    pendingMilestone, clearPendingMilestone, pendingBadge, clearPendingBadge, setAvatar, useStreakFreezeCallback,
   ]);
 
   return (

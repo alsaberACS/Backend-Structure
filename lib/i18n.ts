@@ -219,6 +219,10 @@ const translations = {
     guardianDesc: { en: 'Received 25 helpful tags', ar: 'حصل على ٢٥ علامة مساعدة' },
     healer: { en: 'Healer', ar: 'مُعافٍ' },
     healerDesc: { en: 'Received 50 helpful tags', ar: 'حصل على ٥٠ علامة مساعدة' },
+    badgeEarnedTitle: { en: 'Badge Unlocked!', ar: 'تم فتح وسام!' },
+    badgeEarnedSub: { en: 'Your kindness made a difference. Keep supporting others.', ar: 'لطفك أحدث فرقاً. استمر في دعم الآخرين.' },
+    badgeEarnedCta: { en: 'Thank you', ar: 'شكراً' },
+    helpfulTagsReceived: { en: 'Helpful tags received', ar: 'علامات المساعدة المستلمة' },
   },
   moods: {
     calm: { en: 'Calm', ar: 'هادئ' },
