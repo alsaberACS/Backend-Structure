@@ -149,11 +149,11 @@ export default function RoomScreen() {
     }, 100);
   }, [inputText, sending, id, addMessage, language, t]);
 
-  const handleLongPress = (msg: Message) => {
+  const handleLongPress = useCallback((msg: Message) => {
     if (msg.senderId === user?.id || msg.senderId === 'system') return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSelectedMessage(msg);
-  };
+  }, [user?.id]);
 
   const handleBlock = () => {
     if (selectedMessage) {
@@ -189,12 +189,12 @@ export default function RoomScreen() {
     setReportNotes('');
   };
 
-  const openReportFor = (msg: Message) => {
+  const openReportFor = useCallback((msg: Message) => {
     setSelectedMessage(msg);
     setSelectedReason(null);
     setReportNotes('');
     setShowReportModal(true);
-  };
+  }, []);
 
   const getSenderBadge = useCallback((senderId: string): BadgeKey | null => {
     const score = reputation[senderId] || 0;
@@ -214,7 +214,7 @@ export default function RoomScreen() {
       alreadyMarkedHelpful={item.markedHelpfulBy?.includes(user?.id || '') || false}
       currentUserId={user?.id}
     />
-  ), [user?.id, markMessageHelpful, addReaction, id, getSenderBadge, openReportFor]);
+  ), [user?.id, markMessageHelpful, addReaction, id, getSenderBadge, openReportFor, handleLongPress]);
 
   return (
     <KeyboardAvoidingView
