@@ -20,67 +20,103 @@ interface NMarkProps {
 
 export function NMark({ size = 'md', style, showRing = false }: NMarkProps) {
   const dim = SIZE_MAP[size];
-  const borderRadius = Math.round(dim * 0.24); // iOS rounded-square shape
+  const borderRadius = Math.round(dim * 0.28);
+  const fontSize = Math.round(dim * 0.52);
 
-  // N letterform
-  const fontSize = Math.round(dim * 0.46);
-
-  // Nest arc — only visible at sm and above
-  const showArc = dim >= 38;
-  const arcWidth = dim * 0.62;
-  const arcHeight = dim * 0.24;
-  const arcBorder = Math.max(2, Math.round(dim * 0.066));
-  const arcBottom = dim * 0.13;
-
-  // Vertical centre of N: shift up by ~10% so the arc fits below
-  const letterMarginTop = showArc ? Math.round(dim * 0.04) : 0;
-  const letterMarginBottom = showArc ? Math.round(dim * 0.12) : 0;
+  const showDetails = dim >= 52;
 
   const mark = (
-    <LinearGradient
-      colors={['#D4708A', '#B85C6E', '#8A3A4E']}
-      start={{ x: 0.1, y: 0 }}
-      end={{ x: 0.9, y: 1 }}
-      style={[
-        styles.square,
-        { width: dim, height: dim, borderRadius },
-      ]}
-    >
-      {/* N letterform — nudged upward to leave room for nest arc */}
-      <Text
-        style={[
-          styles.letter,
-          {
-            fontSize,
-            marginTop: letterMarginTop,
-            marginBottom: letterMarginBottom,
-          },
-        ]}
-      >
-        N
-      </Text>
+    <View style={{ width: dim, height: dim }}>
+      {/* Deep rose outer glow — layered behind */}
+      <View
+        style={{
+          position: 'absolute',
+          inset: -3,
+          borderRadius: borderRadius + 3,
+          backgroundColor: 'rgba(184,92,110,0.22)',
+        }}
+      />
 
-      {/* Nest arc — the curved bowl beneath the N, matching the app icon */}
-      {showArc && (
+      {/* Main body — rich dark-to-rose diagonal gradient */}
+      <LinearGradient
+        colors={['#1A0A12', '#3B1525', '#9D3D58']}
+        start={{ x: 0.05, y: 0.05 }}
+        end={{ x: 0.95, y: 0.95 }}
+        style={{
+          width: dim,
+          height: dim,
+          borderRadius,
+          overflow: 'hidden',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {/* Glass highlight — top-left shimmer */}
+        <LinearGradient
+          colors={['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.0)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: dim * 0.72,
+            height: dim * 0.52,
+            borderTopLeftRadius: borderRadius,
+          }}
+        />
+
+        {/* N letterform */}
+        <Text style={[styles.letter, { fontSize }]}>N</Text>
+
+        {/* Bottom rose accent bar */}
         <View
           style={{
             position: 'absolute',
-            bottom: arcBottom,
-            width: arcWidth,
-            height: arcHeight,
-            borderBottomLeftRadius: arcWidth * 0.55,
-            borderBottomRightRadius: arcWidth * 0.55,
-            borderWidth: arcBorder,
-            borderColor: 'rgba(255,255,255,0.93)',
-            borderTopWidth: 0,
+            bottom: 0,
+            left: borderRadius * 0.6,
+            right: borderRadius * 0.6,
+            height: Math.max(2, Math.round(dim * 0.06)),
+            borderTopLeftRadius: 999,
+            borderTopRightRadius: 999,
+            backgroundColor: 'rgba(212,112,138,0.65)',
           }}
         />
-      )}
-    </LinearGradient>
+
+        {/* Fine detail sparkle dots — md and above only */}
+        {showDetails && (
+          <>
+            <View
+              style={{
+                position: 'absolute',
+                top: dim * 0.17,
+                right: dim * 0.16,
+                width: Math.round(dim * 0.055),
+                height: Math.round(dim * 0.055),
+                borderRadius: 99,
+                backgroundColor: 'rgba(255,255,255,0.55)',
+              }}
+            />
+            <View
+              style={{
+                position: 'absolute',
+                top: dim * 0.28,
+                right: dim * 0.235,
+                width: Math.round(dim * 0.035),
+                height: Math.round(dim * 0.035),
+                borderRadius: 99,
+                backgroundColor: 'rgba(255,255,255,0.30)',
+              }}
+            />
+          </>
+        )}
+      </LinearGradient>
+    </View>
   );
 
   if (showRing) {
-    const ringDim = dim + 10;
+    const pad = 8;
+    const ringDim = dim + pad * 2;
     return (
       <View
         style={[
@@ -88,14 +124,15 @@ export function NMark({ size = 'md', style, showRing = false }: NMarkProps) {
           style,
         ]}
       >
+        {/* Outer decorative ring */}
         <View
           style={{
             position: 'absolute',
             width: ringDim,
             height: ringDim,
-            borderRadius: Math.round(ringDim * 0.28),
-            borderWidth: 1.5,
-            borderColor: 'rgba(184,92,110,0.35)',
+            borderRadius: Math.round((ringDim) * 0.32),
+            borderWidth: 1,
+            borderColor: 'rgba(184,92,110,0.38)',
           }}
         />
         {mark}
@@ -107,15 +144,10 @@ export function NMark({ size = 'md', style, showRing = false }: NMarkProps) {
 }
 
 const styles = StyleSheet.create({
-  square: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
   letter: {
     fontFamily: 'Inter_700Bold',
     color: '#FFFFFF',
-    letterSpacing: -0.5,
+    letterSpacing: -1.5,
     includeFontPadding: false,
     textAlignVertical: 'center',
     textAlign: 'center',
