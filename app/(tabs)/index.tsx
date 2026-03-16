@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, Pressable, StyleSheet, Platform, Modal, Alert, TextInput, Image,
+  View, Text, ScrollView, Pressable, StyleSheet, Platform, Modal, Alert, TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '@/constants/colors';
+import { NMark } from '@/components/NMark';
 import { useApp } from '@/contexts/AppContext';
 import { CheckInCard } from '@/components/CheckInCard';
 import { ConsentSheet } from '@/components/ConsentSheet';
@@ -184,20 +185,17 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
       >
-        <View style={styles.headerGradient}>
+        <LinearGradient
+          colors={[Colors.hero, Colors.heroMid, Colors.primary]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.7, y: 1 }}
+          style={styles.headerGradient}
+        >
           <View style={styles.headerDecorCircle} />
-          <Image
-            source={require('@/assets/images/icon.png')}
-            style={styles.headerWatermark}
-            resizeMode="contain"
-          />
+          <View style={styles.headerDecorCircle2} />
           <View style={[styles.brandRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.brandLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Image
-                source={require('@/assets/images/icon.png')}
-                style={styles.brandMark}
-                resizeMode="contain"
-              />
+              <NMark size="sm" />
               <Text style={styles.brandName}>Nestled</Text>
             </View>
             <View style={styles.headerRight}>
@@ -221,7 +219,7 @@ export default function HomeScreen() {
             {greeting},
           </Text>
           <Text style={[styles.username, rtlText]}>{user.username}</Text>
-        </View>
+        </LinearGradient>
 
         {totalActive > 0 && (
           <View style={[styles.pulseRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -706,53 +704,46 @@ const styles = StyleSheet.create({
     gap: 20,
   },
   headerGradient: {
-    backgroundColor: Colors.primary,
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 32,
+    paddingTop: 14,
+    paddingBottom: 34,
     overflow: 'hidden',
     gap: 4,
   },
   headerDecorCircle: {
     position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    top: -80,
-    right: -60,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(184,92,110,0.18)',
+    top: -90,
+    right: -70,
   },
-  headerWatermark: {
+  headerDecorCircle2: {
     position: 'absolute',
-    width: 130,
-    height: 130,
-    borderRadius: 36,
-    right: -20,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(184,92,110,0.10)',
     bottom: -30,
-    opacity: 0.08,
+    left: -40,
   },
   brandRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
   },
   brandLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
-  },
-  brandMark: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    overflow: 'hidden',
+    gap: 10,
   },
   brandName: {
-    fontSize: 19,
+    fontSize: 20,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
-    letterSpacing: -0.3,
+    letterSpacing: -0.5,
   },
   headerRight: {
     flexDirection: 'row',

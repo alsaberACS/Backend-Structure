@@ -3,6 +3,7 @@ import {
   View, Text, ScrollView, Pressable, StyleSheet, Platform, Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -10,6 +11,7 @@ import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
 import { RoomCard } from '@/components/RoomCard';
 import { ConsentSheet } from '@/components/ConsentSheet';
+import { NMark } from '@/components/NMark';
 import { useLanguage, tr } from '@/lib/i18n';
 
 export default function RoomsScreen() {
@@ -42,14 +44,21 @@ export default function RoomsScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <View style={styles.header}>
+      <LinearGradient
+        colors={[Colors.hero, Colors.heroMid, Colors.primary]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.7, y: 1 }}
+        style={styles.header}
+      >
         <View style={styles.headerDecorCircle} />
+        <View style={styles.headerDecorCircle2} />
         <View style={[styles.headerBrand, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="chatbubbles" size={18} color="rgba(255,255,255,0.7)" />
+          <NMark size="xs" />
+          <Text style={styles.brandLabel}>Nestled</Text>
         </View>
         <Text style={[styles.title, isRTL && { textAlign: 'right' }]}>{tr(t.rooms.title, language)}</Text>
         <Text style={[styles.subtitle, isRTL && { textAlign: 'right' }]}>{tr(t.rooms.subtitle, language)}</Text>
-      </View>
+      </LinearGradient>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -101,42 +110,57 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   header: {
-    backgroundColor: Colors.primary,
     paddingHorizontal: 20,
     paddingTop: 14,
-    paddingBottom: 32,
+    paddingBottom: 34,
     gap: 4,
     overflow: 'hidden',
   },
   headerDecorCircle: {
     position: 'absolute',
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    top: -80,
-    right: -50,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: 'rgba(184,92,110,0.18)',
+    top: -90,
+    right: -60,
+  },
+  headerDecorCircle2: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(184,92,110,0.10)',
+    bottom: -20,
+    left: -30,
   },
   headerBrand: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: 10,
+    gap: 9,
+    marginBottom: 14,
+  },
+  brandLabel: {
+    fontSize: 17,
+    fontFamily: 'Inter_700Bold',
+    color: 'rgba(255,255,255,0.85)',
+    letterSpacing: -0.3,
   },
   title: {
     fontSize: 30,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
-    letterSpacing: -0.5,
+    letterSpacing: -0.7,
   },
   subtitle: {
     fontSize: 14,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.72)',
+    color: 'rgba(255,255,255,0.65)',
     marginTop: 2,
   },
   scrollContent: {
     paddingHorizontal: 20,
+    paddingTop: 4,
     gap: 12,
   },
   roomList: {

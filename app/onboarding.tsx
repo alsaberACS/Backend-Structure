@@ -1,14 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, Platform, Image, Animated,
+  View, Text, TextInput, Pressable, StyleSheet, Platform, Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
 import { useLanguage, tr } from '@/lib/i18n';
+import { NMark } from '@/components/NMark';
 import type { Language } from '@/lib/i18n';
 
 export default function OnboardingScreen() {
@@ -86,10 +88,16 @@ export default function OnboardingScreen() {
   if (step === 'welcome') {
     return (
       <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-        <View style={styles.heroPanel}>
+        <LinearGradient
+          colors={[Colors.hero, Colors.heroMid, Colors.primary]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.6, y: 1 }}
+          style={styles.heroPanel}
+        >
           <View style={styles.decorCircle1} />
           <View style={styles.decorCircle2} />
           <View style={styles.decorCircle3} />
+          <View style={styles.decorCircle4} />
 
           <View style={[styles.langToggle, isRTL && { alignSelf: 'flex-end' }]}>
             <Pressable
@@ -107,19 +115,13 @@ export default function OnboardingScreen() {
           </View>
 
           <Animated.View style={[styles.logoArea, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-            <View style={styles.logoRing}>
-              <Image
-                source={require('@/assets/images/icon.png')}
-                style={styles.logoMark}
-                resizeMode="contain"
-              />
-            </View>
+            <NMark size="xl" showRing style={styles.logoMark} />
             <Text style={styles.appName}>Nestled</Text>
             <Text style={[styles.tagline, isRTL && { textAlign: 'right' as const }]}>
               {tr(t.onboarding.tagline, language)}
             </Text>
           </Animated.View>
-        </View>
+        </LinearGradient>
 
         <View style={styles.bottomCard}>
           <View style={styles.featureList}>
@@ -163,9 +165,7 @@ export default function OnboardingScreen() {
 
       <Animated.View style={[styles.usernameContent, { transform: [{ translateY: slideAnim }] }]}>
         <View style={[styles.brandRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <View style={styles.brandMiniLogo}>
-            <Image source={require('@/assets/images/icon.png')} style={styles.brandMiniImg} resizeMode="contain" />
-          </View>
+          <NMark size="xs" />
           <Text style={styles.brandMiniName}>Nestled</Text>
         </View>
 
@@ -232,7 +232,7 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.hero,
   },
   heroPanel: {
     flex: 1,
@@ -243,38 +243,49 @@ const styles = StyleSheet.create({
   },
   decorCircle1: {
     position: 'absolute',
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    top: -60,
-    right: -80,
+    width: 320,
+    height: 320,
+    borderRadius: 160,
+    backgroundColor: 'rgba(184,92,110,0.13)',
+    top: -80,
+    right: -100,
   },
   decorCircle2: {
     position: 'absolute',
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    bottom: 20,
-    left: -50,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(184,92,110,0.09)',
+    bottom: 30,
+    left: -70,
   },
   decorCircle3: {
     position: 'absolute',
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    top: 60,
-    right: 20,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    top: 80,
+    right: 30,
+  },
+  decorCircle4: {
+    position: 'absolute',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(212,120,74,0.18)',
+    bottom: 80,
+    right: 50,
   },
   langToggle: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(0,0,0,0.12)',
+    backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: 22,
     padding: 3,
     alignSelf: 'flex-start',
-    marginBottom: 40,
+    marginBottom: 44,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
   },
   langPill: {
     paddingHorizontal: 18,
@@ -282,68 +293,66 @@ const styles = StyleSheet.create({
     borderRadius: 19,
   },
   langPillActive: {
-    backgroundColor: 'rgba(255,255,255,0.22)',
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   langPillText: {
     fontSize: 13,
     fontFamily: 'Inter_600SemiBold',
-    color: 'rgba(255,255,255,0.5)',
+    color: 'rgba(255,255,255,0.4)',
   },
   langPillTextActive: {
     color: '#FFF',
   },
   logoArea: {
-    gap: 12,
+    gap: 16,
     paddingBottom: 28,
   },
-  logoRing: {
-    width: 88,
-    height: 88,
-    borderRadius: 26,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    padding: 6,
-    marginBottom: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
-  },
   logoMark: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 20,
+    marginBottom: 4,
   },
   appName: {
-    fontSize: 42,
+    fontSize: 44,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
-    letterSpacing: -1,
+    letterSpacing: -1.5,
   },
   tagline: {
-    fontSize: 17,
+    fontSize: 16,
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.72)',
-    lineHeight: 25,
+    color: 'rgba(255,255,255,0.65)',
+    lineHeight: 24,
     maxWidth: 280,
   },
   bottomCard: {
     backgroundColor: '#FFF',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderTopLeftRadius: 36,
+    borderTopRightRadius: 36,
     paddingHorizontal: 28,
     paddingTop: 32,
     gap: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
   },
   featureList: {
-    gap: 20,
+    gap: 18,
   },
   featureRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 14,
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
   },
   featureIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 15,
+    width: 44,
+    height: 44,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -353,15 +362,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   featureLabel: {
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: 'Inter_600SemiBold',
     color: Colors.text,
   },
   featureDesc: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: 'Inter_400Regular',
     color: Colors.textSecondary,
-    lineHeight: 18,
+    lineHeight: 17,
   },
   footer: {
     gap: 12,
@@ -376,15 +385,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 8,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 4,
   },
   primaryBtnDisabled: {
     opacity: 0.35,
+    shadowOpacity: 0,
   },
   primaryBtnText: {
     fontSize: 16,
     fontFamily: 'Inter_600SemiBold',
     color: '#FFF',
-    letterSpacing: 0.1,
+    letterSpacing: 0.2,
   },
   disclaimer: {
     fontSize: 12,

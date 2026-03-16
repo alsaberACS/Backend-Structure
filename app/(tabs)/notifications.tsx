@@ -3,6 +3,7 @@ import {
   View, Text, FlatList, Pressable, StyleSheet, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -77,7 +78,13 @@ export default function NotificationsScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <View style={styles.header}>
+      <LinearGradient
+        colors={[Colors.hero, Colors.heroMid, Colors.primary]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.7, y: 1 }}
+        style={styles.header}
+      >
+        <View style={styles.headerDecorCircle} />
         <Text style={styles.title}>{tr(t.notifications.title, language)}</Text>
         {hasUnread && (
           <Pressable
@@ -90,7 +97,7 @@ export default function NotificationsScreen() {
             <Text style={styles.markAllText}>{tr(t.notifications.markAllRead, language)}</Text>
           </Pressable>
         )}
-      </View>
+      </LinearGradient>
 
       <FlatList
         data={notifications}
@@ -132,10 +139,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: Colors.primary,
     paddingHorizontal: 20,
     paddingTop: 10,
-    paddingBottom: 24,
+    paddingBottom: 28,
+    overflow: 'hidden',
+  },
+  headerDecorCircle: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(184,92,110,0.16)',
+    top: -80,
+    right: -40,
   },
   title: {
     fontSize: 26,

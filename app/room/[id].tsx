@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView, Modal, Alert, Animated, ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -222,7 +223,12 @@ export default function RoomScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={0}
     >
-      <View style={[styles.header, { paddingTop: insets.top + webTopInset + 8 }]}>
+      <LinearGradient
+        colors={[Colors.hero, Colors.heroMid, Colors.primary]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.7, y: 1 }}
+        style={[styles.header, { paddingTop: insets.top + webTopInset + 8 }]}
+      >
         <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
           <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={24} color="#FFF" />
         </Pressable>
@@ -246,7 +252,7 @@ export default function RoomScreen() {
             <Ionicons name="lock-closed" size={14} color={Colors.primary} />
           </View>
         )}
-      </View>
+      </LinearGradient>
 
       {showCrisis && (
         <CrisisBanner onDismiss={() => setShowCrisis(false)} />
@@ -511,7 +517,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingBottom: 16,
-    backgroundColor: Colors.primary,
     gap: 12,
   },
   backBtn: {

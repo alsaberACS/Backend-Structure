@@ -63,11 +63,11 @@ export function RoomCard({ room, onPress, hasConsent, language: langProp }: Room
       testID={`room-${room.id}`}
     >
       <View style={[styles.accentBar, { backgroundColor: color }]} />
-      <View style={[styles.iconContainer, { backgroundColor: color + '14' }]}>
-        <Ionicons name={catInfo?.icon as any || 'chatbubbles'} size={22} color={color} />
+      <View style={[styles.iconContainer, { backgroundColor: color + '18', borderColor: color + '28' }]}>
+        <Ionicons name={catInfo?.icon as any || 'chatbubbles'} size={23} color={color} />
       </View>
       <View style={[styles.content, isRTL && { alignItems: 'flex-end' }]}>
-        <Text style={styles.title}>{displayTitle}</Text>
+        <Text style={styles.title} numberOfLines={1}>{displayTitle}</Text>
         {displayDesc ? (
           <Text style={[styles.description, isRTL && { textAlign: 'right' }]} numberOfLines={1}>
             {displayDesc}
@@ -82,6 +82,11 @@ export function RoomCard({ room, onPress, hasConsent, language: langProp }: Room
             <View style={[styles.activePill, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={styles.activeDot} />
               <Text style={styles.activeText}>{room.activeNow} {tr(t.rooms.active, language)}</Text>
+            </View>
+          )}
+          {!hasConsent && (
+            <View style={styles.joinPill}>
+              <Text style={styles.joinText}>{language === 'ar' ? 'انضم' : 'Join'}</Text>
             </View>
           )}
         </View>
@@ -101,39 +106,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.surface,
-    borderRadius: 16,
-    paddingVertical: 14,
+    borderRadius: 18,
+    paddingVertical: 15,
     paddingRight: 16,
-    gap: 13,
+    gap: 14,
     shadowColor: '#1A0808',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.09,
+    shadowRadius: 14,
+    elevation: 3,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
   },
   accentBar: {
-    width: 3,
+    width: 4,
     alignSelf: 'stretch',
     borderTopRightRadius: 2,
     borderBottomRightRadius: 2,
   },
   iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
+    width: 50,
+    height: 50,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+    borderWidth: 1,
   },
   content: {
     flex: 1,
-    gap: 3,
+    gap: 4,
   },
   title: {
     fontSize: 15,
     fontFamily: 'Inter_600SemiBold',
     color: Colors.text,
+    letterSpacing: -0.1,
   },
   description: {
     fontSize: 12,
@@ -176,6 +185,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: 'Inter_500Medium',
     color: Colors.success,
+  },
+  joinPill: {
+    backgroundColor: Colors.primaryMuted,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  joinText: {
+    fontSize: 11,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.primary,
   },
   chevron: {
     flexShrink: 0,

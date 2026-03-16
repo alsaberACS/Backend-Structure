@@ -3,10 +3,12 @@ import {
   View, Text, ScrollView, Pressable, StyleSheet, Platform, Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
+import { NMark } from '@/components/NMark';
 import { useApp } from '@/contexts/AppContext';
 import { SUBSCRIPTION_PLANS } from '@/lib/types';
 import type { SubscriptionTier } from '@/lib/types';
@@ -66,13 +68,22 @@ export default function PlansScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <View style={styles.header}>
+      <LinearGradient
+        colors={[Colors.hero, Colors.heroMid, Colors.primary]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.7, y: 1 }}
+        style={styles.header}
+      >
+        <View style={styles.headerDecorCircle} />
         <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={24} color="#FFF" />
+          <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={22} color="#FFF" />
         </Pressable>
-        <Text style={styles.headerTitle}>{tr(t.plans.title, language)}</Text>
+        <View style={styles.headerCenter}>
+          <NMark size="xs" />
+          <Text style={styles.headerTitle}>{tr(t.plans.title, language)}</Text>
+        </View>
         <View style={{ width: 36 }} />
-      </View>
+      </LinearGradient>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -255,11 +266,27 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.primary,
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 24,
+    paddingBottom: 28,
     gap: 12,
+    overflow: 'hidden',
+  },
+  headerDecorCircle: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(184,92,110,0.16)',
+    top: -80,
+    right: -40,
+  },
+  headerCenter: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   backBtn: {
     width: 36,
@@ -268,11 +295,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    flex: 1,
-    fontSize: 20,
+    fontSize: 19,
     fontFamily: 'Inter_700Bold',
     color: '#FFF',
-    textAlign: 'center',
+    letterSpacing: -0.3,
   },
   scrollContent: {
     paddingHorizontal: 20,

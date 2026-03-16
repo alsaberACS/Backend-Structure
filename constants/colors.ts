@@ -4,6 +4,10 @@ const Colors = {
   primaryDark: '#8A3A4E',
   primaryMuted: 'rgba(184, 92, 110, 0.10)',
 
+  hero: '#1A0A12',
+  heroMid: '#2E1020',
+  heroBorder: 'rgba(184,92,110,0.22)',
+
   secondary: '#6B9467',
   secondaryLight: '#8AB587',
   secondaryDark: '#4E7349',
