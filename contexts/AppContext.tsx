@@ -97,73 +97,132 @@ function getTherapistReply(category: string, _message: string): string {
 }
 
 function generateRooms(): Room[] {
-  return ROOM_CATEGORIES.map((cat) => ({
-    id: cat.key,
-    category: cat.label,
-    roomType: 'group' as const,
-    createdAt: Date.now() - Math.floor(Math.random() * 7 * 24 * 60 * 60 * 1000),
-    memberCount: Math.floor(Math.random() * 40) + 10,
-    activeNow: Math.floor(Math.random() * 8) + 1,
-  }));
+  const rooms: Room[] = [];
+  for (const cat of ROOM_CATEGORIES) {
+    for (const lang of ['en', 'ar'] as const) {
+      rooms.push({
+        id: `${cat.key}_${lang}`,
+        category: lang === 'ar' ? cat.labelAr : cat.label,
+        categoryKey: cat.key,
+        roomLanguage: lang,
+        roomType: 'group' as const,
+        createdAt: Date.now() - Math.floor(Math.random() * 7 * 24 * 60 * 60 * 1000),
+        memberCount: Math.floor(Math.random() * 60) + 20,
+        activeNow: Math.floor(Math.random() * 12) + 2,
+      });
+    }
+  }
+  return rooms;
 }
 
 const SAMPLE_MESSAGES: Record<string, string[]> = {
-  anxiety: [
+  anxiety_en: [
     "Breathing exercises have really helped me lately. Has anyone tried the 4-7-8 technique?",
     "I've been feeling this way for a while now. It helps to know I'm not alone.",
     "My therapist suggested grounding techniques. They work better than I expected.",
     "Thank you for sharing. I relate to this so much.",
     "Small steps every day. That's what keeps me going.",
   ],
-  work_stress: [
+  work_stress_en: [
     "Setting boundaries with my manager was the hardest thing but so worth it.",
     "Does anyone else struggle with switching off after work?",
     "I started journaling about work frustrations. Surprisingly calming.",
     "Remember: your worth isn't defined by your productivity.",
     "Sending you all strength. We're in this together.",
   ],
-  marriage: [
+  marriage_en: [
     "Communication is everything. We started having weekly check-ins.",
     "It's okay to seek couples counseling. It saved our relationship.",
     "Has anyone tried writing letters to their partner instead of texting?",
     "Boundaries with in-laws are so important. Don't feel guilty about it.",
   ],
-  loneliness: [
+  loneliness_en: [
     "Even being surrounded by people, the feeling doesn't always go away.",
     "I found that volunteering helped me connect with others meaningfully.",
     "This community has been such a safe space for me.",
     "One day at a time. That's what I keep telling myself.",
     "Your feelings are valid. Don't let anyone tell you otherwise.",
   ],
-  family: [
+  family_en: [
     "Setting boundaries with family is one of the hardest things to do.",
     "I spoke to a counselor recently and it made a big difference.",
     "Remember that you can love your family and still protect your peace.",
     "Has anyone dealt with generational trauma? How did you start healing?",
   ],
-  university: [
+  university_en: [
     "Exam season is tough. Remember to take breaks.",
     "I found study groups really help with the isolation.",
     "It's okay to not have everything figured out.",
     "Mental health days are valid. Take them when you need to.",
   ],
-  bullying: [
+  bullying_en: [
     "You are not what they say about you. Remember that.",
     "Documenting everything helped me when I needed to report it.",
     "Finding one supportive person makes all the difference.",
     "Healing takes time. Be patient with yourself.",
   ],
-  grief: [
+  grief_en: [
     "Grief isn't linear. Some days are harder than others.",
     "I found comfort in keeping a memory journal.",
     "It's okay to still feel their absence years later.",
     "Talking about them keeps their memory alive. Share when you're ready.",
   ],
+  anxiety_ar: [
+    "تمارين التنفس ساعدتني كثيراً مؤخراً. هل جرّب أحدكم تقنية ٤-٧-٨؟",
+    "أشعر بهذا الشعور منذ فترة. يسعدني أن أعرف أنني لست وحدي.",
+    "اقترح معالجي تقنيات التأريض. نجحت أكثر مما توقعت.",
+    "شكراً على مشاركتك. أتماهى مع هذا كثيراً.",
+    "خطوات صغيرة كل يوم. هذا ما يبقيني أمضي قُدُماً.",
+  ],
+  work_stress_ar: [
+    "وضع حدود مع مديري كان أصعب شيء، لكنه كان يستحق كل لحظة.",
+    "هل يعاني أحد آخر من صعوبة الانفصال عن العمل بعد الدوام؟",
+    "بدأت بتدوين إحباطاتي المهنية. مريح بشكل مدهش!",
+    "تذكّر: قيمتك لا تُحدَّد بإنتاجيتك.",
+    "أبعث لكم جميعاً القوة. نحن في هذا معاً.",
+  ],
+  marriage_ar: [
+    "التواصل هو كل شيء. بدأنا بجلسات أسبوعية بيننا.",
+    "لا بأس في طلب إرشاد للأزواج. لقد أنقذ علاقتنا.",
+    "هل جرّب أحد كتابة رسائل لشريكه بدلاً من المراسلة الفورية؟",
+    "الحدود مع أهل الزوج أو الزوجة ضرورية جداً. لا تشعر بالذنب على ذلك.",
+  ],
+  loneliness_ar: [
+    "حتى وأنا محاط بالناس، الشعور لا يختفي دائماً.",
+    "وجدت أن التطوع ساعدني على التواصل مع الآخرين بشكل حقيقي ومعنوي.",
+    "هذا المجتمع كان مكاناً آمناً جداً بالنسبة لي.",
+    "يوماً بيوم. هذا ما أكرره على نفسي.",
+    "مشاعرك حقيقية وصادقة. لا تدع أحداً يخبرك بعكس ذلك.",
+  ],
+  family_ar: [
+    "وضع الحدود مع الأسرة من أصعب الأمور التي مررت بها.",
+    "تحدثت مع مستشار مؤخراً وصنع فرقاً كبيراً في حياتي.",
+    "تذكر: يمكنك أن تحب عائلتك وتحمي راحتك النفسية في آن واحد.",
+    "هل تعامل أحد مع الصدمات الجيلية؟ كيف بدأت رحلة الشفاء؟",
+  ],
+  university_ar: [
+    "موسم الامتحانات صعب. لا تنسَ أن تأخذ استراحات.",
+    "وجدت أن مجموعات الدراسة تساعد كثيراً في التغلب على الوحدة الأكاديمية.",
+    "لا بأس ألا تكون قد رتّبت كل شيء بعد. الوقت أمامك.",
+    "أيام الصحة النفسية حق مشروع. خذها عندما تحتاجها.",
+  ],
+  bullying_ar: [
+    "أنت لست ما يقولونه عنك. هذا انعكاس لهم لا لك.",
+    "توثيق كل شيء ساعدني كثيراً حين احتجت للإبلاغ.",
+    "إيجاد شخص داعم واحد يصنع كل الفرق.",
+    "الشفاء يستغرق وقته. كن صبوراً ورحيماً مع نفسك.",
+  ],
+  grief_ar: [
+    "الحزن ليس خطياً. بعض الأيام أثقل من غيرها.",
+    "وجدت السلام في الاحتفاظ بمذكرة الذكريات.",
+    "لا بأس أن لا تزال تشعر بغيابهم حتى بعد سنوات.",
+    "الحديث عنهم يُبقي ذكراهم حية. شارك عندما تكون جاهزاً.",
+  ],
 };
 
 function generateMessages(roomId: string): Message[] {
   const msgs: Message[] = [];
-  const roomMsgs = SAMPLE_MESSAGES[roomId] || SAMPLE_MESSAGES.anxiety;
+  const roomMsgs = SAMPLE_MESSAGES[roomId] || SAMPLE_MESSAGES['anxiety_en'] || [];
   const count = Math.min(roomMsgs.length, Math.floor(Math.random() * 3) + 3);
   const now = Date.now();
 
@@ -401,13 +460,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ];
     const msg = engagementMessages[Math.floor(Math.random() * engagementMessages.length)];
     const matchingRoom = ROOM_CATEGORIES.find((r) => r.key === topic);
+    const userLang = user?.language || 'en';
     setTimeout(() => {
       const engNotif: AppNotification = {
         id: generateId(),
         userId: user?.id || '',
         title: msg.title,
         body: msg.body,
-        linkRoomId: matchingRoom?.key,
+        linkRoomId: matchingRoom?.key ? `${matchingRoom.key}_${userLang}` : undefined,
         createdAt: Date.now(),
         read: false,
       };

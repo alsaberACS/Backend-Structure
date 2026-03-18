@@ -34,7 +34,7 @@ export default function HomeScreen() {
 
   const greeting = getGreeting();
   const recentCheckins = checkins.slice(0, 5);
-  const groupRooms = rooms.filter(r => r.roomType === 'group');
+  const groupRooms = rooms.filter(r => r.roomType === 'group' && (r.roomLanguage === language || !r.roomLanguage));
   const now = Date.now();
   const supportThreads = rooms.filter(r =>
     r.roomType === 'support_thread' &&

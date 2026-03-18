@@ -19,6 +19,7 @@ export default function RoomsScreen() {
   const { rooms, consents, giveConsent, user } = useApp();
   const { language, t, isRTL } = useLanguage();
   const [consentRoom, setConsentRoom] = useState<string | null>(null);
+  const [activeLanguage, setActiveLanguage] = useState<'en' | 'ar'>(language);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
   if (!user) return null;
@@ -42,6 +43,12 @@ export default function RoomsScreen() {
 
   const consentRoomData = rooms.find((r) => r.id === consentRoom);
 
+  const groupRooms = rooms.filter(
+    (r) => r.roomType === 'group' && r.roomLanguage === activeLanguage
+  );
+
+  const totalActiveUsers = groupRooms.reduce((sum, r) => sum + (r.activeNow || 0), 0);
+
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <LinearGradient
@@ -58,20 +65,75 @@ export default function RoomsScreen() {
         </View>
         <Text style={[styles.title, isRTL && { textAlign: 'right' }]}>{tr(t.rooms.title, language)}</Text>
         <Text style={[styles.subtitle, isRTL && { textAlign: 'right' }]}>{tr(t.rooms.subtitle, language)}</Text>
+
+        {/* Live members pill */}
+        {totalActiveUsers > 0 && (
+          <View style={[styles.livePill, isRTL && { flexDirection: 'row-reverse', alignSelf: 'flex-end' }]}>
+            <View style={styles.liveDot} />
+            <Text style={styles.liveText}>
+              {totalActiveUsers} {language === 'ar' ? 'نشط الآن' : 'active now'}
+            </Text>
+          </View>
+        )}
       </LinearGradient>
+
+      {/* Language segmented control */}
+      <View style={styles.segmentedWrap}>
+        <View style={styles.segmented}>
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setActiveLanguage('en');
+            }}
+            style={[styles.segBtn, activeLanguage === 'en' && styles.segBtnActive]}
+          >
+            <Ionicons
+              name="language-outline"
+              size={14}
+              color={activeLanguage === 'en' ? '#FFF' : Colors.textSecondary}
+              style={{ marginRight: 5 }}
+            />
+            <Text style={[styles.segBtnText, activeLanguage === 'en' && styles.segBtnTextActive]}>
+              English
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setActiveLanguage('ar');
+            }}
+            style={[styles.segBtn, activeLanguage === 'ar' && styles.segBtnActive]}
+          >
+            <Ionicons
+              name="language-outline"
+              size={14}
+              color={activeLanguage === 'ar' ? '#FFF' : Colors.textSecondary}
+              style={{ marginRight: 5 }}
+            />
+            <Text style={[styles.segBtnText, activeLanguage === 'ar' && styles.segBtnTextActive]}>
+              العربية
+            </Text>
+          </Pressable>
+        </View>
+        <Text style={styles.segHint}>
+          {activeLanguage === 'en'
+            ? `${groupRooms.length} English-language support rooms`
+            : `${groupRooms.length} غرفة دعم بالعربية`}
+        </Text>
+      </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
       >
         <View style={styles.roomList}>
-          {rooms.filter(r => r.roomType === 'group').map((room) => (
+          {groupRooms.map((room) => (
             <RoomCard
               key={room.id}
               room={room}
               hasConsent={consents.includes(room.id)}
               onPress={() => handleRoomPress(room.id)}
-              language={language}
+              language={activeLanguage}
             />
           ))}
         </View>
@@ -80,6 +142,15 @@ export default function RoomsScreen() {
           <Ionicons name="shield-checkmark-outline" size={20} color={Colors.primary} />
           <Text style={styles.infoText}>
             {tr(t.rooms.moderatedInfo, language)}
+          </Text>
+        </View>
+
+        <View style={styles.switchHintCard}>
+          <Ionicons name="swap-horizontal-outline" size={18} color={Colors.textSecondary} />
+          <Text style={styles.switchHintText}>
+            {language === 'ar'
+              ? 'يمكنك التبديل بين الغرف العربية والإنجليزية في أي وقت من الشريط أعلاه'
+              : 'Switch between English and Arabic rooms anytime using the selector above'}
           </Text>
         </View>
       </ScrollView>
@@ -112,7 +183,7 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 20,
     paddingTop: 14,
-    paddingBottom: 34,
+    paddingBottom: 28,
     gap: 4,
     overflow: 'hidden',
   },
@@ -138,7 +209,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   brandLabel: {
     fontSize: 17,
@@ -158,6 +229,74 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.65)',
     marginTop: 2,
   },
+  livePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    alignSelf: 'flex-start',
+    marginTop: 10,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#7FE5A0',
+  },
+  liveText: {
+    fontSize: 12,
+    fontFamily: 'Inter_500Medium',
+    color: 'rgba(255,255,255,0.9)',
+  },
+  segmentedWrap: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
+    gap: 8,
+    backgroundColor: Colors.background,
+  },
+  segmented: {
+    flexDirection: 'row',
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 14,
+    padding: 4,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  segBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 11,
+  },
+  segBtnActive: {
+    backgroundColor: Colors.primary,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  segBtnText: {
+    fontSize: 14,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.textSecondary,
+  },
+  segBtnTextActive: {
+    color: '#FFF',
+  },
+  segHint: {
+    fontSize: 12,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textTertiary,
+    textAlign: 'center',
+  },
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 4,
@@ -173,13 +312,31 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryMuted,
     borderRadius: 14,
     padding: 14,
-    marginTop: 8,
+    marginTop: 4,
   },
   infoText: {
     flex: 1,
     fontSize: 13,
     fontFamily: 'Inter_400Regular',
     color: Colors.primary,
+    lineHeight: 18,
+  },
+  switchHintCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 14,
+    padding: 14,
+    marginTop: 4,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  switchHintText: {
+    flex: 1,
+    fontSize: 12,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textSecondary,
     lineHeight: 18,
   },
   modalOverlay: {

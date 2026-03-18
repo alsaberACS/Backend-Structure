@@ -29,6 +29,10 @@ const CATEGORY_DESCRIPTIONS: Record<string, { en: string; ar: string }> = {
   grief: { en: 'Loss & bereavement', ar: 'الخسارة والحزن' },
 };
 
+function getCategoryKey(roomId: string): string {
+  return roomId.replace(/_(?:en|ar)$/, '');
+}
+
 interface RoomCardProps {
   room: Room;
   onPress: () => void;
@@ -40,14 +44,19 @@ export function RoomCard({ room, onPress, hasConsent, language: langProp }: Room
   const { language: langCtx, t } = useLanguage();
   const language = langProp ?? langCtx;
   const isRTL = language === 'ar';
-  const catInfo = ROOM_CATEGORIES.find((c) => c.key === room.id);
-  const color = CATEGORY_COLORS[room.id] || Colors.primary;
-  const desc = CATEGORY_DESCRIPTIONS[room.id];
+
+  const catKey = room.categoryKey || getCategoryKey(room.id);
+  const catInfo = ROOM_CATEGORIES.find((c) => c.key === catKey);
+  const color = CATEGORY_COLORS[catKey] || Colors.primary;
+  const desc = CATEGORY_DESCRIPTIONS[catKey];
   const displayDesc = desc ? (language === 'ar' ? desc.ar : desc.en) : '';
-  const categoryKey = room.id as keyof typeof t.categories;
+
+  const categoryKey = catKey as keyof typeof t.categories;
   const categoryEntry = t.categories[categoryKey];
   const displayTitle = categoryEntry ? tr(categoryEntry, language) : room.category;
   const isActive = room.activeNow > 0;
+  const roomLang = room.roomLanguage;
+  const isArRoom = roomLang === 'ar';
 
   return (
     <Pressable
@@ -67,7 +76,22 @@ export function RoomCard({ room, onPress, hasConsent, language: langProp }: Room
         <Ionicons name={catInfo?.icon as any || 'chatbubbles'} size={23} color={color} />
       </View>
       <View style={[styles.content, isRTL && { alignItems: 'flex-end' }]}>
-        <Text style={styles.title} numberOfLines={1}>{displayTitle}</Text>
+        <View style={[styles.titleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={styles.title} numberOfLines={1}>{displayTitle}</Text>
+          {roomLang && (
+            <View style={[
+              styles.langBadge,
+              isArRoom ? styles.langBadgeAr : styles.langBadgeEn,
+            ]}>
+              <Text style={[
+                styles.langBadgeText,
+                isArRoom ? styles.langBadgeTextAr : styles.langBadgeTextEn,
+              ]}>
+                {isArRoom ? 'عربي' : 'EN'}
+              </Text>
+            </View>
+          )}
+        </View>
         {displayDesc ? (
           <Text style={[styles.description, isRTL && { textAlign: 'right' }]} numberOfLines={1}>
             {displayDesc}
@@ -138,11 +162,41 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'nowrap',
+  },
   title: {
     fontSize: 15,
     fontFamily: 'Inter_600SemiBold',
     color: Colors.text,
     letterSpacing: -0.1,
+    flexShrink: 1,
+  },
+  langBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    flexShrink: 0,
+  },
+  langBadgeEn: {
+    backgroundColor: '#E8F4FD',
+  },
+  langBadgeAr: {
+    backgroundColor: '#FDF0F8',
+  },
+  langBadgeText: {
+    fontSize: 10,
+    fontFamily: 'Inter_700Bold',
+    letterSpacing: 0.3,
+  },
+  langBadgeTextEn: {
+    color: '#2E86AB',
+  },
+  langBadgeTextAr: {
+    color: Colors.primary,
   },
   description: {
     fontSize: 12,

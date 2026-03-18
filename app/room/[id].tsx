@@ -28,7 +28,8 @@ export default function RoomScreen() {
   const roomMessages = allRoomMessages.filter(
     (m) => !blockedUsers.includes(m.senderId) && !m.hidden
   );
-  const catInfo = ROOM_CATEGORIES.find((c) => c.key === id);
+  const catKey = room?.categoryKey || (id ? id.replace(/_(?:en|ar)$/, '') : '');
+  const catInfo = ROOM_CATEGORIES.find((c) => c.key === catKey);
   const isSupport = room?.roomType === 'support_thread';
   const isPrivate = room?.roomType === 'private';
 
@@ -78,7 +79,7 @@ export default function RoomScreen() {
     return () => { a1.stop(); a2.stop(); a3.stop(); };
   }, [typingUsers.length]);
 
-  const pinnedTips = ROOM_PINNED_RESOURCES[id || ''] || [];
+  const pinnedTips = ROOM_PINNED_RESOURCES[catKey] || [];
 
   useEffect(() => {
     if (isPrivate) {
@@ -100,10 +101,11 @@ export default function RoomScreen() {
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
   const [reportNotes, setReportNotes] = useState('');
 
+  const roomDisplayLang = room?.roomLanguage || language;
   const getRoomLabel = () => {
     if (isSupport) return tr(t.room.supportThread, language);
     if (isPrivate) return tr(t.room.privateSession, language);
-    if (catInfo) return language === 'ar' ? catInfo.labelAr : catInfo.label;
+    if (catInfo) return roomDisplayLang === 'ar' ? catInfo.labelAr : catInfo.label;
     return room?.category || (language === 'ar' ? 'غرفة' : 'Room');
   };
 
@@ -233,7 +235,19 @@ export default function RoomScreen() {
           <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={24} color="#FFF" />
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle} numberOfLines={1}>{getRoomLabel()}</Text>
+          <View style={styles.headerTitleRow}>
+            <Text style={styles.headerTitle} numberOfLines={1}>{getRoomLabel()}</Text>
+            {room?.roomLanguage && !isSupport && !isPrivate && (
+              <View style={[
+                styles.langPill,
+                room.roomLanguage === 'ar' ? styles.langPillAr : styles.langPillEn,
+              ]}>
+                <Text style={styles.langPillText}>
+                  {room.roomLanguage === 'ar' ? 'عربي' : 'EN'}
+                </Text>
+              </View>
+            )}
+          </View>
           <Text style={[
             styles.headerSub,
             isSupport && { color: Colors.accent },
@@ -529,10 +543,34 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 1,
   },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  langPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    flexShrink: 0,
+  },
+  langPillEn: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  langPillAr: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  langPillText: {
+    fontSize: 10,
+    fontFamily: 'Inter_700Bold',
+    color: 'rgba(255,255,255,0.9)',
+    letterSpacing: 0.3,
+  },
   headerTitle: {
     fontSize: 17,
     fontFamily: 'Inter_600SemiBold',
     color: '#FFF',
+    flexShrink: 1,
   },
   headerSub: {
     fontSize: 12,

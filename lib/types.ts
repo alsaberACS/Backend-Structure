@@ -33,6 +33,8 @@ export interface CheckIn {
 export interface Room {
   id: string;
   category: string;
+  categoryKey?: string;
+  roomLanguage?: 'en' | 'ar';
   roomType: 'group' | 'support_thread' | 'private';
   createdAt: number;
   expiresAt?: number;
