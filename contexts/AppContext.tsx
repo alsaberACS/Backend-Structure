@@ -488,12 +488,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addMessage = useCallback(async (roomId: string, body: string): Promise<Message | null> => {
     if (!user) return null;
+    const MAX_MSG_LENGTH = 1000;
+    const trimmed = body.trim().slice(0, MAX_MSG_LENGTH);
+    if (!trimmed) return null;
+
     const msg: Message = {
       id: generateId(),
       roomId,
       senderId: user.id,
       senderName: user.username,
-      body,
+      body: trimmed,
       createdAt: Date.now(),
       flagged: false,
       hidden: false,

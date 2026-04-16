@@ -356,7 +356,7 @@ export default function RoomScreen() {
             placeholder={tr(t.room.shareThoughts, language)}
             placeholderTextColor={Colors.textTertiary}
             multiline
-            maxLength={500}
+            maxLength={1000}
             blurOnSubmit={false}
             onKeyPress={(e) => {
               if (Platform.OS === 'web' && e.nativeEvent.key === 'Enter' && !(e.nativeEvent as any).shiftKey) {
@@ -384,6 +384,14 @@ export default function RoomScreen() {
             />
           </Pressable>
         </View>
+        {inputText.length > 750 && (
+          <Text style={[
+            styles.charCounter,
+            inputText.length > 950 && { color: Colors.error },
+          ]}>
+            {inputText.length}/1000
+          </Text>
+        )}
       </View>
 
       <Modal
@@ -623,6 +631,14 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.borderLight,
     paddingHorizontal: 16,
     paddingTop: 10,
+  },
+  charCounter: {
+    fontSize: 11,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textTertiary,
+    textAlign: 'right',
+    marginTop: 4,
+    marginBottom: 2,
   },
   inputRow: {
     flexDirection: 'row',

@@ -413,6 +413,30 @@ export default function HomeScreen() {
                     : tr(t.home.unlimited, language)}
               </Text>
             </Pressable>
+
+            <Pressable
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                router.push('/breathe' as any);
+              }}
+              style={({ pressed }) => [
+                styles.actionCard,
+                pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+              ]}
+            >
+              <LinearGradient
+                colors={[Colors.sky + '25', Colors.sky + '0A']}
+                style={styles.actionGradient}
+              >
+                <Ionicons name="leaf" size={22} color={Colors.sky} />
+              </LinearGradient>
+              <Text style={[styles.actionLabel, rtlText]}>
+                {language === 'ar' ? 'تمرين التنفس' : 'Breathe'}
+              </Text>
+              <Text style={[styles.actionSub, rtlText]}>
+                {language === 'ar' ? '٣ أساليب' : '3 techniques'}
+              </Text>
+            </Pressable>
           </View>
         </View>
 

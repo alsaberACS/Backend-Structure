@@ -2,7 +2,11 @@ export type MoodType = 'calm' | 'anxious' | 'overwhelmed' | 'lonely' | 'sad' | '
 
 export type SubscriptionTier = 'free' | 'basic' | 'premium';
 
-export const AVATAR_OPTIONS = ['🐻', '🦊', '🐼', '🦁', '🐬', '🦋', '🌙', '⭐', '🌺', '🦅'] as const;
+export const AVATAR_OPTIONS = [
+  '🐻', '🦊', '🐼', '🦁', '🐬', '🦋', '🌙', '⭐', '🌺', '🦅',
+  '🌿', '🌊', '🐾', '🌸', '🦌', '🌻', '🐢', '🦜', '🌈', '🍃',
+  '🦩', '🐙', '🌷', '🦚', '🐦', '🌾', '🦋', '🍀', '🌝', '🐠',
+] as const;
 
 export interface User {
   id: string;

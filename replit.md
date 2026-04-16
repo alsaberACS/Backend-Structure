@@ -26,12 +26,16 @@ Nestled is a mental health peer-support and therapist-matching mobile app built 
 - **Subscription Plans**: Free ($0), Basic ($9/mo, 3 therapist messages), Premium ($20/mo, unlimited)
 - **Reputation & Badges**: Helpful tags earn reputation. Badges: Listener(3), Supporter(10), Guardian(25), Healer(50)
 - **Engagement Notifications**: After check-in, timed bilingual notifications encourage room participation
-- **Content Moderation**: Keyword-based scanning for harassment, doxxing, self-harm (Arabic + English)
-- **Crisis Banner**: Shows safety resources + crisis helpline when self-harm content detected
+- **Content Moderation**: Expanded keyword-based scanning for harassment, doxxing, dangerous advice, self-harm (Arabic + English). `MESSAGE_MAX_LENGTH` / `REFLECTION_MAX_LENGTH` constants exported from lib/moderation.ts. Language-aware crisis banner with helplines.
+- **Crisis Banner**: Shows safety resources + crisis helpline when self-harm content detected. Bilingual hotlines.
 - **Block & Report**: Long-press messages to block users or report with categorized reasons
 - **Quiet Hours**: Configurable notification silence window with bilingual AM/PM display
 - **Profile Settings**: Reputation & badges, subscription, quiet hours, language toggle, sign out, delete account
-- **Chat**: Enter key sends messages (Shift+Enter for newline on web), tap send arrow button also works
+- **Chat**: Enter key sends messages (Shift+Enter for newline on web), tap send arrow button also works. Character counter appears at 750+ characters (limit: 1000).
+- **Breathing Exercises**: Standalone `/breathe` screen with 3 techniques (4-7-8, Box, Calm Breathing). Animated expanding circle, countdown timer, haptic feedback. Bilingual. Accessible from home screen quick actions.
+- **Avatar Options**: 30 avatar options available (expanded from 10) in profile.
+- **Security**: Backend rate limiting (5 req/15min per IP on /api/support), input sanitization, email/category/username validation, `/api/health` endpoint.
+- **Username Validation**: 3-30 chars, alphanumeric + Arabic + underscore + spaces only, reserved terms blocked (admin, nestled, therapist, etc.)
 
 ## i18n System
 - `lib/i18n.ts`: Translation dictionary with `useLanguage()` hook returning `{ language, setLanguage, t, isRTL }`
@@ -52,8 +56,9 @@ app/
   _layout.tsx           # Root layout with providers
   onboarding.tsx        # Language selection + welcome + username creation (home/nest logo)
   checkin.tsx           # Daily mood check-in (formSheet)
+  breathe.tsx           # Guided breathing exercises screen (4-7-8, Box, Calm; animated)
   plans.tsx             # Subscription plans screen (Free/Basic/Premium)
-  room/[id].tsx         # Chat room screen with reactions, helpful tags, Enter-to-send
+  room/[id].tsx         # Chat room screen with reactions, helpful tags, Enter-to-send, char counter
   (tabs)/
     _layout.tsx         # Tab bar (Home, Rooms, Alerts, Profile) — bilingual labels
     index.tsx           # Home - streak, affirmation, check-in CTA, quick actions, weekly+monthly mood

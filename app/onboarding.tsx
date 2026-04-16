@@ -11,6 +11,7 @@ import Colors from '@/constants/colors';
 import { useApp } from '@/contexts/AppContext';
 import { useLanguage, tr } from '@/lib/i18n';
 import { NMark } from '@/components/NMark';
+import { validateUsername } from '@/lib/moderation';
 import type { Language } from '@/lib/i18n';
 
 export default function OnboardingScreen() {
@@ -47,8 +48,10 @@ export default function OnboardingScreen() {
 
   const handleCreate = async () => {
     const trimmed = username.trim();
-    if (trimmed.length < 3) {
-      setError(tr(t.onboarding.usernameMinChars, language));
+    const validation = validateUsername(trimmed);
+    if (!validation.valid) {
+      setError(validation.reason || tr(t.onboarding.usernameMinChars, language));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       return;
     }
     setError('');

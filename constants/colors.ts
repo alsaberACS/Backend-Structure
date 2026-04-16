@@ -4,8 +4,8 @@ const Colors = {
   primaryDark: '#8A3A4E',
   primaryMuted: 'rgba(184, 92, 110, 0.10)',
 
-  hero: '#1A0A12',
-  heroMid: '#2E1020',
+  hero: '#15080E',
+  heroMid: '#2A0E1C',
   heroBorder: 'rgba(184,92,110,0.22)',
 
   secondary: '#6B9467',
@@ -26,14 +26,14 @@ const Colors = {
   sky: '#6B90A8',
   skyLight: '#8AAFC4',
 
-  background: '#FFFFFF',
+  background: '#FAFAFA',
   surface: '#FFFFFF',
   surfaceElevated: '#FDF6F7',
   surfaceMuted: '#F5EDEF',
 
-  text: '#1A1010',
-  textSecondary: '#6B5757',
-  textTertiary: '#A89090',
+  text: '#1C1515',
+  textSecondary: '#5C4C4C',
+  textTertiary: '#9E8686',
   textInverse: '#FFFFFF',
 
   border: '#EEDFDF',
