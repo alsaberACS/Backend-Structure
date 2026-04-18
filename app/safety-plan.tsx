@@ -124,8 +124,8 @@ export default function SafetyPlanScreen() {
           <Ionicons name="alert-circle" size={18} color={Colors.error} />
           <Text style={[styles.crisisBannerText, rtlText]}>
             {language === 'ar'
-              ? 'في أزمة؟ اتصل برقم الطوارئ 911 أو خط الدعم النفسي 920033360'
-              : 'In crisis? Call 911 or mental health line: 988'}
+              ? 'في أزمة؟ تواصل مع شخص موثوق أو اتصل بخدمات الطوارئ المحلية في بلدك'
+              : 'In crisis? Reach out to a trusted person or contact your local emergency services'}
           </Text>
         </View>
 

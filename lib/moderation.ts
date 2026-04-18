@@ -73,14 +73,12 @@ export function getCrisisBanner(language: 'en' | 'ar' = 'en') {
   if (language === 'ar') {
     return {
       title: 'إشعار سلامة مهم',
-      body: 'هذه المنصة ليست خدمة طوارئ. إذا كنت في خطر فوري أو تفكر في إيذاء نفسك، يرجى الاتصال بخدمات الطوارئ المحلية فوراً أو بشخص موثوق.',
-      hotline: 'خط مساندة: 920033360 (السعودية)',
+      body: 'هذه المنصة ليست خدمة طوارئ. إذا كنت في خطر فوري أو تفكر في إيذاء نفسك، يرجى التواصل مع شخص موثوق أو الاتصال بخدمات الطوارئ المحلية في بلدك فوراً.',
     };
   }
   return {
     title: 'Important Safety Notice',
-    body: 'This platform is not an emergency service. If you are in immediate danger or considering self-harm, please contact emergency services now or a trusted person.',
-    hotline: 'Crisis line: 988 (US) · 116 123 (UK Samaritans)',
+    body: 'This platform is not an emergency service. If you are in immediate danger or considering self-harm, please reach out to a trusted person or contact your local emergency services immediately.',
   };
 }
 
