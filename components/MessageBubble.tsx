@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import type { Message, BadgeKey } from '@/lib/types';
 import { BADGES, REACTION_EMOJIS } from '@/lib/types';
 import { useLanguage, tr } from '@/lib/i18n';
@@ -68,6 +70,7 @@ function ReactionPicker({ onSelect, onClose }: { onSelect: (emoji: string) => vo
 }
 
 export function MessageBubble({ message, isOwn, onLongPress, onMarkHelpful, onReaction, onReport, senderBadge, alreadyMarkedHelpful, currentUserId }: MessageBubbleProps) {
+  const Colors = useColors();
   const [showPicker, setShowPicker] = useState(false);
   const [showTimestamp, setShowTimestamp] = useState(false);
   const { language, t } = useLanguage();

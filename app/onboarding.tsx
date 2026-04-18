@@ -7,7 +7,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import { useApp } from '@/contexts/AppContext';
 import { useLanguage, tr } from '@/lib/i18n';
 import { NMark } from '@/components/NMark';
@@ -15,6 +17,7 @@ import { validateUsername } from '@/lib/moderation';
 import type { Language } from '@/lib/i18n';
 
 export default function OnboardingScreen() {
+  const Colors = useColors();
   const insets = useSafeAreaInsets();
   const { createUser } = useApp();
   const { language, setLanguage, t, isRTL } = useLanguage();
@@ -90,7 +93,7 @@ export default function OnboardingScreen() {
 
   if (step === 'welcome') {
     return (
-      <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+      <View style={[styles.container, { paddingTop: insets.top + webTopInset, backgroundColor: Colors.background }]}>
         <LinearGradient
           colors={[Colors.hero, Colors.heroMid, Colors.primary]}
           start={{ x: 0, y: 0 }}
@@ -161,7 +164,7 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <Animated.View style={[styles.usernameContainer, { paddingTop: insets.top + webTopInset, opacity: fadeAnim }]}>
+    <Animated.View style={[styles.usernameContainer, { paddingTop: insets.top + webTopInset, opacity: fadeAnim, backgroundColor: Colors.background }]}>
       <Pressable onPress={() => { setStep('welcome'); fadeAnim.setValue(0); slideAnim.setValue(30); }} style={[styles.backBtn, isRTL && { alignSelf: 'flex-end' }]}>
         <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color={Colors.text} />
       </Pressable>

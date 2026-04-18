@@ -12,6 +12,9 @@ const KEYS = {
   THERAPIST_QUEUE: '@nestled_therapist_queue',
   REPUTATION: '@nestled_reputation',
   STREAK: '@nestled_streak',
+  JOURNAL: '@nestled_journal',
+  SAFETY_PLAN: '@nestled_safety_plan',
+  THEME: '@nestled_theme',
 };
 
 export async function getData<T>(key: string): Promise<T | null> {

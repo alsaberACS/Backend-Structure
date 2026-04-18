@@ -2,7 +2,9 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import type { Room } from '@/lib/types';
 import { ROOM_CATEGORIES } from '@/lib/types';
 import { useLanguage, tr, type Language } from '@/lib/i18n';
@@ -41,6 +43,7 @@ interface RoomCardProps {
 }
 
 export function RoomCard({ room, onPress, hasConsent, language: langProp }: RoomCardProps) {
+  const Colors = useColors();
   const { language: langCtx, t } = useLanguage();
   const language = langProp ?? langCtx;
   const isRTL = language === 'ar';

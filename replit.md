@@ -7,124 +7,100 @@ Nestled is a mental health peer-support and therapist-matching mobile app built 
 - **Frontend**: Expo Router (file-based routing), React Native, TypeScript
 - **Backend**: Express + TypeScript on port 5000
 - **State**: AsyncStorage for local persistence, React Context for shared state
-- **Styling**: React Native StyleSheet with Inter font family
+- **Styling**: React Native StyleSheet with Inter font family; dynamic theming via `useColors()` hook
 - **i18n**: Custom `lib/i18n.ts` with `useLanguage()` hook, `tr()` helper, RTL detection
+- **Theme**: `ThemeContext` + `useColors()` — light/dark mode, persisted to `@nestled_theme`
 
 ## Key Features
 - **Anonymous Accounts**: Username-only registration, no personal info required
 - **Bilingual (Arabic/English)**: Full i18n system with RTL support — all screens, components, notifications translated. Language selectable at onboarding and toggleable in profile.
+- **Dark Mode**: Full dark/light mode toggle in Profile. `ThemeContext` + `useColors()` hook drives all colors dynamically. All screens and components use dynamic colors.
 - **Daily Mood Check-ins**: 7 moods with face emojis (Calm😌, Hopeful😊, Anxious😰, Overwhelmed😖, Lonely😔, Sad😢, Angry😡) with topic, intensity (1-3), and optional reflection
-- **Streak System**: Daily check-in streaks tracked (currentStreak, longestStreak, lastCheckinDate). Milestone notifications at 3, 7, 14, 30, 60, 100 days. Flame icon display on home screen.
-- **Daily Affirmations**: 384 unique bilingual affirmations rotating daily (full year coverage). Gradient card on home screen with sparkle emoji.
-- **Weekly Mood Tracking**: Shows last 7 check-ins with emoji + colored dot + 3-letter day name (Mon, Tue, etc.)
-- **Monthly Mood Tracking**: Calendar grid showing emoji for each day of the month, accessible via modal from weekly view
-- **Emoji Reactions**: 4 reaction emojis (❤️🤲🤗💪) on messages. Tap to react, reactions display with counts. Persisted to AsyncStorage.
-- **Support Rooms**: 8 group chat rooms by category (Anxiety, Work Stress, Marriage & Relationships, Loneliness, Family Issues, University Stress, Bullying, Grief)
-- **Consent Forms**: Comprehensive terms & conditions before joining rooms AND before therapist messaging
-- **Support Threads**: 48-hour TTL peer support threads (72h for Premium), created after distressed mood check-ins
+- **Mood-Triggered Suggestions**: After distressed mood check-in (anxious, overwhelmed, sad, lonely, angry), a suggestion modal appears on home screen recommending Breathe, Meditate, or Journal activities.
+- **Streak System**: Daily check-in streaks tracked. Milestone notifications at 3, 7, 14, 30, 60, 100 days. Flame icon display on home screen.
+- **Streak Reminder Notifications**: Scheduled daily at 8 PM if user hasn't checked in. Auto-cancelled when user checks in. Managed in `lib/notifications.ts`.
+- **Daily Affirmations**: 384 unique bilingual affirmations rotating daily. Gradient card on home screen.
+- **Weekly Mood Tracking**: Last 7 check-ins with emoji + colored dot + 3-letter day name. Weekly insight summary (weeklyInsight) shown below mood strip.
+- **Monthly Mood Tracking**: Calendar grid showing emoji for each day of the month, via modal.
+- **Private Journal**: Full journal tab with search, mood filter, rich entry editor modal. CRUD operations (add/update/delete). Persisted to `@nestled_journal`. Uses `makeStyles(Colors)` for full dark mode.
+- **Guided Meditations**: Dedicated meditate screen with 5 sessions (Morning Calm, Anxiety Relief, Sleep, Gratitude, Strength). Timer-based with animated progress ring. Bilingual step-by-step instructions. Persisted session history.
+- **Safety Plan Builder**: Crisis contacts, grounding techniques, and reasons to stay alive. Saved to `@nestled_safety_plan`. Accessible from Profile screen.
+- **Breathing Exercises**: Standalone `/breathe` screen with 3 techniques (4-7-8, Box, Calm Breathing). Animated expanding circle, haptic feedback.
+- **Emoji Reactions**: 4 reaction emojis (❤️🤲🤗💪) on messages with counts.
+- **Support Rooms**: 8 group chat rooms by category with consent gate.
+- **Consent Forms**: Comprehensive terms before joining rooms AND before therapist messaging.
+- **Support Threads**: 48-hour TTL peer support threads (72h for Premium).
 - **Async Therapist Messaging**: Subscription-gated. Dr. Amina responds 8-15s async.
-- **Subscription Plans**: Free ($0), Basic ($9/mo, 3 therapist messages), Premium ($20/mo, unlimited)
-- **Reputation & Badges**: Helpful tags earn reputation. Badges: Listener(3), Supporter(10), Guardian(25), Healer(50)
-- **Engagement Notifications**: After check-in, timed bilingual notifications encourage room participation
-- **Content Moderation**: Expanded keyword-based scanning for harassment, doxxing, dangerous advice, self-harm (Arabic + English). `MESSAGE_MAX_LENGTH` / `REFLECTION_MAX_LENGTH` constants exported from lib/moderation.ts. Language-aware crisis banner with helplines.
-- **Crisis Banner**: Shows safety resources + crisis helpline when self-harm content detected. Bilingual hotlines.
-- **Block & Report**: Long-press messages to block users or report with categorized reasons
-- **Quiet Hours**: Configurable notification silence window with bilingual AM/PM display
-- **Profile Settings**: Reputation & badges, subscription, quiet hours, language toggle, sign out, delete account
-- **Chat**: Enter key sends messages (Shift+Enter for newline on web), tap send arrow button also works. Character counter appears at 750+ characters (limit: 1000).
-- **Breathing Exercises**: Standalone `/breathe` screen with 3 techniques (4-7-8, Box, Calm Breathing). Animated expanding circle, countdown timer, haptic feedback. Bilingual. Accessible from home screen quick actions.
-- **Avatar Options**: 30 avatar options available (expanded from 10) in profile.
-- **Security**: Backend rate limiting (5 req/15min per IP on /api/support), input sanitization, email/category/username validation, `/api/health` endpoint.
-- **Username Validation**: 3-30 chars, alphanumeric + Arabic + underscore + spaces only, reserved terms blocked (admin, nestled, therapist, etc.)
+- **Subscription Plans**: Free ($0), Basic ($9/mo), Premium ($20/mo)
+- **Reputation & Badges**: Listener(3), Supporter(10), Guardian(25), Healer(50)
+- **Data Export**: Export all journal + check-in data as JSON from Profile screen (uses expo-sharing; web fallback with Blob download).
+- **Block & Report**: Long-press messages to block or report.
+- **Quiet Hours**: Configurable notification silence window.
+- **Content Moderation**: Expanded keyword scanning for crisis content. Crisis banner with bilingual hotlines.
 
-## i18n System
-- `lib/i18n.ts`: Translation dictionary with `useLanguage()` hook returning `{ language, setLanguage, t, isRTL }`
-- `tr(entry, language)`: Null-safe translation helper, falls back to English
-- Language key: `@nestled_language` in AsyncStorage
-- Storage keys: `@nestled_user`, `@nestled_checkins`, `@nestled_rooms`, `@nestled_messages`, etc.
-- RTL: `isRTL` from `useLanguage()` — applies textAlign, flexDirection, arrow/chevron icon flipping
-- Onboarding: Integrated language toggle pill on welcome screen (EN / عربي)
-- Profile: Language toggle button (English / العربية)
-- NativeTabLayout labels translated
-- Notifications in AppContext use `user.language` for bilingual content
-- `formatHour()` supports Arabic AM/PM (ص/م)
-- Section titles use emojis: ⚡ Quick Actions, 📊 Weekly Mood, 📅 Monthly Mood, ✨ Daily Affirmation, etc.
+## Dark Mode Pattern
+All screens and components follow this pattern:
+1. `import StaticColors from '@/constants/colors'` + `import { useColors } from '@/hooks/useColors'`
+2. `const Colors = StaticColors;` at module level (for StyleSheet.create)
+3. `const Colors = useColors();` inside component function (shadows module-level for dynamic JSX)
+4. Main screen containers use `{ backgroundColor: Colors.background }` as inline style override
+- New screens (journal, meditate, safety-plan) use `makeStyles(Colors, isDark)` pattern instead
 
 ## File Structure
 ```
 app/
-  _layout.tsx           # Root layout with providers
-  onboarding.tsx        # Language selection + welcome + username creation (home/nest logo)
+  _layout.tsx           # Root layout with providers (ThemeContext, AppContext, QueryClient)
+  onboarding.tsx        # Language selection + welcome + username creation
   checkin.tsx           # Daily mood check-in (formSheet)
-  breathe.tsx           # Guided breathing exercises screen (4-7-8, Box, Calm; animated)
-  plans.tsx             # Subscription plans screen (Free/Basic/Premium)
-  room/[id].tsx         # Chat room screen with reactions, helpful tags, Enter-to-send, char counter
+  breathe.tsx           # Guided breathing (4-7-8, Box, Calm; animated)
+  meditate.tsx          # Guided meditation sessions with progress ring timer
+  plans.tsx             # Subscription plans (Free/Basic/Premium)
+  safety-plan.tsx       # Safety plan builder (crisis contacts, grounding, reasons)
+  room/[id].tsx         # Chat room with reactions, helpful tags, Enter-to-send
   (tabs)/
-    _layout.tsx         # Tab bar (Home, Rooms, Alerts, Profile) — bilingual labels
-    index.tsx           # Home - streak, affirmation, check-in CTA, quick actions, weekly+monthly mood
+    _layout.tsx         # Tab bar (Home, Rooms, Journal, Alerts, Profile)
+    index.tsx           # Home — streak, affirmation, check-in CTA, quick actions, weekly mood, mood suggestion modal
     rooms.tsx           # Browse support rooms with consent gate
-    notifications.tsx   # Notification feed with bilingual timeAgo
-    profile.tsx         # Settings: reputation, subscription, language toggle, quiet hours
+    journal.tsx         # Private journal with search/mood filter/editor modal
+    notifications.tsx   # Notification feed
+    profile.tsx         # Settings: dark mode, reputation, subscription, language, data export, safety plan link
 
 components/
-  CheckInCard.tsx       # Check-in history card with mood emoji badge + intensity dots
+  CheckInCard.tsx       # Check-in history card
   ConsentSheet.tsx      # Consent form (room + therapist variants)
   CrisisBanner.tsx      # Safety notice banner with crisis helpline
-  MessageBubble.tsx     # Chat bubble with reactions bar + helpful button + badge display
-  MoodSelector.tsx      # 7-mood selection grid with face emojis
-  RoomCard.tsx          # Room card with RTL-aware chevrons and layout
+  MessageBubble.tsx     # Chat bubble with reactions + helpful button + badge
+  MoodSelector.tsx      # 7-mood selection grid
+  RoomCard.tsx          # Room card with RTL-aware layout
+  NMark.tsx             # N lettermark logo component
   ErrorBoundary.tsx     # Error boundary wrapper
-  ErrorFallback.tsx     # Error fallback UI
 
 contexts/
-  AppContext.tsx         # Main app state + streak tracking + reaction persistence
+  AppContext.tsx         # Main app state: checkins, rooms, messages, journal, safety plan, streak, pendingSuggestion
+  ThemeContext.tsx       # Dark/light theme + toggleTheme + isDark
 
 lib/
-  types.ts              # Types, constants, plans, categories, moods, topics, badges
-  i18n.ts               # Translation dictionary + useLanguage hook + tr() helper
-  affirmations.ts       # 384 unique bilingual daily affirmations (full year)
-  moderation.ts         # Content moderation (keyword scanning, crisis banner)
-  storage.ts            # AsyncStorage helpers (STREAK, REPUTATION, MESSAGES keys)
+  types.ts              # Types, constants, MEDITATION_SESSIONS, DISTRESSED_MOODS, plans, moods, badges
+  i18n.ts               # Translation dictionary + useLanguage hook
+  affirmations.ts       # 384 bilingual daily affirmations
+  moderation.ts         # Content moderation (keyword scanning)
+  storage.ts            # AsyncStorage helpers — KEYS includes JOURNAL, SAFETY_PLAN, THEME
+  notifications.ts      # Streak reminder scheduling (scheduleStreakReminderIfNeeded)
   query-client.ts       # React Query client
 
+hooks/
+  useColors.ts          # Returns theme-aware color set from ThemeContext
+
 constants/
-  colors.ts             # Theme colors (warm peach/rose/sage palette — NO dark navy)
+  colors.ts             # Light + dark color palettes (LIGHT/DARK variants)
 ```
 
-## Theme Colors (Professional Rose Palette)
-- **Primary**: #B85C6E (deep warm rose — brand color)
-- **Background**: #FFFFFF (pure white)
-- **Surface**: #FFFFFF (white)
-- **SurfaceElevated**: #FDF6F7 (very faint rose for section backgrounds)
-- **Accent**: #D4784A (warm terracotta)
-- **Secondary**: #6B9467 (muted sage green)
-- **Sky**: #6B90A8 (soft teal blue)
-- **Text**: #1A1010 / #6B5757 / #A89090 (dark, secondary, tertiary)
-- **Cards**: White background with shadow elevation (shadowOpacity: 0.07, shadowRadius: 8)
-- **Headers**: Solid brand color #B85C6E (home, profile) — no heavy gradients
-- **CTA Buttons**: Solid brand color, no gradient
-- **Mood colors**: calm=#6B9467, hopeful=#8AB587, anxious=#C8A84E, overwhelmed=#C87A4E, lonely=#7A90B0, sad=#8878B8, angry=#C04040
-
-## Design System (Professional)
-- **Header style**: Solid brand color (#B85C6E) panels on ALL screens — home, rooms, notifications, profile, plans, room chat
-- **Home header**: Brand mark (32x32 logo icon) + "Nestled" wordmark on left, streak pill + avatar on right; greeting below
-- **Check-in sheet**: Custom header row with logo mark + "Nestled" in rose text + close button (formSheet presentation)
-- **Onboarding**: Solid brand color hero (top panel), white body with feature list, clean CTA
-- **Cards**: White background + subtle shadows (elevation 2-6) instead of border-only
-- **Tab bar**: Brand color active tint, clean icons
-- **Typography**: Inter font family — Inter_700Bold for headings, Inter_400Regular for body
-- **Icons**: Ionicons throughout — consistent style
-
-## Branding
-- **Name**: Nestled — means feeling safe, held, and at home
-- **Logo**: N Mark — bold "N" lettermark with a bowl/cradle curve beneath; white on rose (#B85C6E); professional lettermark similar to Netflix/Airbnb approach
-- **Logo file**: assets/images/icon-final-Nmark.png → copied to icon.png, splash-icon.png, favicon.png
-- **Logo displayed in**: Onboarding hero, onboarding username step, home screen header, check-in sheet header
-- **App Icon**: assets/images/icon.png — N Mark logo
-- **Splash**: Brand color #B85C6E background with N Mark icon
-- **Tagline**: EN: "A safe place to feel held and understood" / AR: "مكان آمن لتشعر بالدعم والفهم"
-- **Tone**: Safe, warm, professional — inspired by Booking.com, Instagram, Airbnb design language
-- **Bundle ID**: com.nestled.app
+## Theme / Colors
+- **Primary**: #B85C6E (deep warm rose)
+- **Background**: #FFFFFF light / #0F1A2E dark
+- **Surface**: white light / #1A2A40 dark
+- **Text**: #1A1010 light / #E8D5D8 dark
+- Dynamic via `useColors()` — all screens respond to `ThemeContext.isDark`
 
 ## Workflows
 - `Start Backend`: `npm run server:dev` (Express on port 5000)

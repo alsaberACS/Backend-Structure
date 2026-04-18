@@ -73,4 +73,81 @@ const Colors = {
   },
 };
 
+export const DarkColors = {
+  primary: '#C96E80',
+  primaryLight: '#E090A4',
+  primaryDark: '#9A4A5C',
+  primaryMuted: 'rgba(201, 110, 128, 0.14)',
+
+  hero: '#080306',
+  heroMid: '#140A10',
+  heroBorder: 'rgba(201,110,128,0.25)',
+
+  secondary: '#7BA877',
+  secondaryLight: '#9AC896',
+  secondaryDark: '#5C8458',
+
+  accent: '#E08A5C',
+  accentLight: '#F0A880',
+  accentMuted: 'rgba(224, 138, 92, 0.14)',
+
+  warm: '#C96E80',
+  warmLight: '#E090A4',
+  warmDark: '#9A4A5C',
+  warmGradientStart: '#C96E80',
+  warmGradientMid: '#B85C6E',
+  warmGradientEnd: '#A04560',
+
+  sky: '#7AAABF',
+  skyLight: '#96C0D8',
+
+  background: '#0D0508',
+  surface: '#1A0D11',
+  surfaceElevated: '#221318',
+  surfaceMuted: '#2A1A1F',
+
+  text: '#F0E4E8',
+  textSecondary: '#C4A0A8',
+  textTertiary: '#7A5A62',
+  textInverse: '#0D0508',
+
+  border: '#3A1E28',
+  borderLight: '#2A141C',
+
+  success: '#6AAE68',
+  warning: '#E08A5C',
+  error: '#E05060',
+
+  mood: {
+    calm: '#7BA877',
+    hopeful: '#9AC896',
+    anxious: '#D8B85C',
+    overwhelmed: '#D88A5C',
+    lonely: '#8AAAC0',
+    sad: '#9A8ACC',
+    angry: '#E06060',
+  } as Record<string, string>,
+
+  category: {
+    anxiety: '#8AAAC0',
+    workStress: '#D88A5C',
+    marriage: '#C8A0B8',
+    loneliness: '#8AAAC0',
+    family: '#7BA877',
+    university: '#D8B85C',
+    bullying: '#D8A07A',
+    grief: '#9A8ACC',
+  },
+
+  light: {
+    text: '#F0E4E8',
+    background: '#0D0508',
+    tint: '#C96E80',
+    tabIconDefault: '#7A5A62',
+    tabIconSelected: '#C96E80',
+  },
+};
+
+export type ColorSet = typeof Colors;
+
 export default Colors;

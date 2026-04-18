@@ -294,3 +294,137 @@ export const PREMIUM_THREAD_TTL_HOURS = 72;
 export const MAX_NOTIFICATIONS_PER_DAY = 2;
 export const DEFAULT_CHECKIN_HOUR = 21;
 export const DEFAULT_CHECKIN_MINUTE = 0;
+
+export interface JournalEntry {
+  id: string;
+  userId: string;
+  title: string;
+  body: string;
+  moodTag?: MoodType;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SafetyPlan {
+  userId: string;
+  crisisContacts: { name: string; phone: string }[];
+  groundingSteps: string[];
+  reasonsToStay: string[];
+  updatedAt: number;
+}
+
+export const DISTRESSED_MOODS: MoodType[] = ['anxious', 'overwhelmed', 'sad', 'lonely', 'angry'];
+
+export const MEDITATION_SESSIONS = [
+  {
+    key: 'body-scan',
+    nameEn: 'Body Scan',
+    nameAr: 'مسح الجسد',
+    descEn: 'Release tension from head to toe with gentle awareness.',
+    descAr: 'حرر التوتر من الرأس إلى أخمص القدمين بوعي لطيف.',
+    durationMin: 5,
+    icon: 'body' as const,
+    color: '#7A90B0',
+    steps: [
+      { durationS: 30, en: 'Find a comfortable position. Close your eyes and take three slow, deep breaths.', ar: 'اجد وضعاً مريحاً. أغمض عينيك وخذ ثلاثة أنفاس عميقة وهادئة.' },
+      { durationS: 40, en: 'Bring awareness to the top of your head. Notice any sensations without judgment.', ar: 'أحضر وعيك إلى قمة رأسك. لاحظ أي إحساسات دون حكم.' },
+      { durationS: 40, en: 'Slowly move your attention to your face and jaw. Let them soften and relax.', ar: 'انقل انتباهك ببطء إلى وجهك وفكك. دعهما يلينان ويسترخيان.' },
+      { durationS: 40, en: 'Move to your shoulders and neck. Breathe out any tension held there.', ar: 'انتقل إلى كتفيك ورقبتك. تنفس التوتر الموجود هناك.' },
+      { durationS: 40, en: 'Bring awareness to your chest and belly. Notice the natural rise and fall.', ar: 'أحضر الوعي إلى صدرك وبطنك. لاحظ الصعود والهبوط الطبيعي.' },
+      { durationS: 40, en: 'Scan your arms, hands, and fingers. Release any tightness with each exhale.', ar: 'امسح ذراعيك ويديك وأصابعك. أطلق أي توتر مع كل زفير.' },
+      { durationS: 40, en: 'Move attention to your lower back, hips, and legs. Let the floor support you completely.', ar: 'انقل الانتباه إلى أسفل ظهرك وفخذيك وساقيك. دع الأرض تحملك كاملاً.' },
+      { durationS: 30, en: 'Take a final deep breath and gently return your awareness to the room.', ar: 'خذ نفساً عميقاً أخيراً وعد بلطف بوعيك إلى الغرفة.' },
+    ],
+  },
+  {
+    key: 'gratitude',
+    nameEn: 'Gratitude',
+    nameAr: 'الامتنان',
+    descEn: 'Shift your perspective by recognizing what is good right now.',
+    descAr: 'غير منظورك بالتعرف على ما هو جيد الآن.',
+    durationMin: 5,
+    icon: 'heart' as const,
+    color: '#B85C6E',
+    steps: [
+      { durationS: 30, en: 'Sit comfortably and take three deep breaths. Let your shoulders drop.', ar: 'اجلس بشكل مريح وخذ ثلاثة أنفاس عميقة. دع كتفيك ينزلان.' },
+      { durationS: 45, en: 'Think of one person in your life who has supported you. Feel genuine appreciation for them.', ar: 'فكر في شخص واحد في حياتك دعمك. اشعر بامتنان حقيقي تجاهه.' },
+      { durationS: 45, en: 'Think of one small thing that went well today — even something tiny counts.', ar: 'فكر في شيء صغير واحد سار بشكل جيد اليوم، حتى الأشياء الصغيرة تُحسب.' },
+      { durationS: 45, en: 'Think of one thing about your body that you are grateful for. Maybe it carried you today.', ar: 'فكر في شيء واحد في جسدك تشعر بالامتنان له. ربما حملك اليوم.' },
+      { durationS: 45, en: 'Notice how your body feels right now. Does gratitude feel different from worry?', ar: 'لاحظ كيف يشعر جسدك الآن. هل يشعر الامتنان بشكل مختلف عن القلق؟' },
+      { durationS: 30, en: 'Carry one of these grateful thoughts with you as you return to your day.', ar: 'احمل إحدى أفكار الامتنان هذه معك وأنت تعود إلى يومك.' },
+    ],
+  },
+  {
+    key: 'loving-kindness',
+    nameEn: 'Loving Kindness',
+    nameAr: 'المحبة اللطيفة',
+    descEn: 'Grow compassion for yourself and those around you.',
+    descAr: 'نمِّ التعاطف مع نفسك ومن حولك.',
+    durationMin: 6,
+    icon: 'rose' as const,
+    color: '#C87A4E',
+    steps: [
+      { durationS: 30, en: 'Close your eyes. Place a hand on your heart and take a few slow breaths.', ar: 'أغمض عينيك. ضع يدك على قلبك وخذ بضعة أنفاس هادئة.' },
+      { durationS: 50, en: 'Say to yourself: "May I be safe. May I be healthy. May I be happy. May I live with ease."', ar: 'قل لنفسك: أن أكون آمناً. أن أكون بصحة جيدة. أن أكون سعيداً. أن أعيش بيسر.' },
+      { durationS: 50, en: 'Picture someone you love. Send them the same wishes: "May you be safe, healthy, happy, at ease."', ar: 'تخيل شخصاً تحبه. أرسل له نفس الأمنيات: أن تكون آمناً، صحيحاً، سعيداً، مرتاحاً.' },
+      { durationS: 50, en: 'Think of someone neutral — a neighbor or colleague. Wish them the same safety and peace.', ar: 'فكر في شخص محايد، جار أو زميل. تمنَّ له نفس الأمان والسلام.' },
+      { durationS: 50, en: 'Expand your kindness to include all beings everywhere — every person carrying their own burdens.', ar: 'وسّع لطفك ليشمل جميع الكائنات في كل مكان، كل شخص يحمل أعباءه الخاصة.' },
+      { durationS: 30, en: 'Return to yourself. You deserve the same kindness you just gave to others.', ar: 'عد إلى نفسك. أنت تستحق نفس اللطف الذي أعطيته للآخرين.' },
+    ],
+  },
+  {
+    key: 'grounding',
+    nameEn: '5-4-3-2-1 Grounding',
+    nameAr: 'التأريض ٥-٤-٣-٢-١',
+    descEn: 'Reconnect with the present moment using your five senses.',
+    descAr: 'تواصل مع اللحظة الحالية باستخدام حواسك الخمس.',
+    durationMin: 4,
+    icon: 'leaf' as const,
+    color: '#6B9467',
+    steps: [
+      { durationS: 20, en: 'Take a slow breath. You are safe right now. Let your body start to settle.', ar: 'خذ نفساً هادئاً. أنت في أمان الآن. دع جسدك يبدأ في الاستقرار.' },
+      { durationS: 50, en: 'Notice 5 things you can SEE. Look around slowly and name them in your mind.', ar: 'لاحظ ٥ أشياء يمكنك رؤيتها. انظر حولك ببطء وسمّها في ذهنك.' },
+      { durationS: 45, en: 'Notice 4 things you can TOUCH. Feel textures around you — your clothes, the chair, the air.', ar: 'لاحظ ٤ أشياء يمكنك لمسها. اشعر بالقوام من حولك، ملابسك، الكرسي، الهواء.' },
+      { durationS: 40, en: 'Notice 3 things you can HEAR. Listen beyond the obvious — distant sounds, your own breath.', ar: 'لاحظ ٣ أشياء يمكنك سماعها. استمع إلى ما هو أبعد من الواضح، أصوات بعيدة، نفسك.' },
+      { durationS: 35, en: 'Notice 2 things you can SMELL. Even the scent of the air or your clothes counts.', ar: 'لاحظ شيئين يمكنك شمهما. حتى رائحة الهواء أو ملابسك تُحسب.' },
+      { durationS: 30, en: 'Notice 1 thing you can TASTE. Take a moment with this final sense.', ar: 'لاحظ شيئاً واحداً يمكنك تذوقه. خذ لحظة مع هذه الحاسة الأخيرة.' },
+      { durationS: 20, en: 'You are here. You are present. Take one final deep breath.', ar: 'أنت هنا. أنت حاضر. خذ نفساً عميقاً أخيراً.' },
+    ],
+  },
+  {
+    key: 'mindful-breathing',
+    nameEn: 'Mindful Breathing',
+    nameAr: 'التنفس اليقظ',
+    descEn: 'Anchor your attention in the breath for calm and clarity.',
+    descAr: 'ارسِّخ انتباهك في التنفس للهدوء والوضوح.',
+    durationMin: 5,
+    icon: 'cloud' as const,
+    color: '#8878B8',
+    steps: [
+      { durationS: 30, en: 'Find a comfortable seat. Close your eyes or soften your gaze downward.', ar: 'اجد مقعداً مريحاً. أغمض عينيك أو خفف نظرتك للأسفل.' },
+      { durationS: 50, en: 'Simply notice your breath — the sensation of air entering and leaving. You don\'t need to change it.', ar: 'لاحظ ببساطة تنفسك، إحساس الهواء يدخل ويخرج. لا تحتاج إلى تغييره.' },
+      { durationS: 50, en: 'When your mind wanders (it will), gently guide it back to the breath. No judgment.', ar: 'عندما يشرد عقلك (وسيفعل)، أعده بلطف إلى التنفس. دون حكم.' },
+      { durationS: 50, en: 'Count each exhale: 1, 2, 3... up to 10, then start again. If you lose count, start at 1.', ar: 'عد كل زفير: ١، ٢، ٣... حتى ١٠، ثم ابدأ من جديد. إن أضعت العدد، ابدأ من ١.' },
+      { durationS: 50, en: 'You don\'t have to empty your mind. Just keep returning to the breath, again and again.', ar: 'لا يجب أن تفرغ عقلك. فقط استمر في العودة إلى التنفس، مراراً وتكراراً.' },
+      { durationS: 30, en: 'Slowly open your eyes. Carry this quiet awareness with you.', ar: 'افتح عينيك ببطء. احمل معك هذا الوعي الهادئ.' },
+    ],
+  },
+  {
+    key: 'sleep',
+    nameEn: 'Sleep Wind-Down',
+    nameAr: 'الاسترخاء قبل النوم',
+    descEn: 'Quiet your mind and prepare your body for restful sleep.',
+    descAr: 'اهدئ عقلك وأعد جسدك للنوم المريح.',
+    durationMin: 7,
+    icon: 'moon' as const,
+    color: '#5A6E90',
+    steps: [
+      { durationS: 30, en: 'Lie down comfortably. Let your body sink into the bed. Take three slow, deep breaths.', ar: 'استلقِ بشكل مريح. دع جسدك يغوص في السرير. خذ ثلاثة أنفاس عميقة وهادئة.' },
+      { durationS: 50, en: 'Tighten all your muscles for 5 seconds — feet, legs, hands, face — then release everything at once.', ar: 'شد كل عضلاتك لـ٥ ثوانٍ، قدميك، ساقيك، يديك، وجهك، ثم أطلق كل شيء دفعة واحدة.' },
+      { durationS: 60, en: 'Imagine you are floating on warm, still water. Your body is completely supported. Nothing to do.', ar: 'تخيل أنك تطفو على مياه دافئة وهادئة. جسدك مدعوم تماماً. لا شيء عليك فعله.' },
+      { durationS: 60, en: 'Let go of today. Whatever happened is done. You did what you could. Tomorrow is new.', ar: 'اترك اليوم. مهما حدث فقد انتهى. فعلت ما بوسعك. الغد جديد.' },
+      { durationS: 60, en: 'Count down slowly from 10 to 1. With each number, feel yourself drifting deeper into rest.', ar: 'عد ببطء من ١٠ إلى ١. مع كل رقم، اشعر بنفسك تغوص أعمق في الراحة.' },
+      { durationS: 30, en: 'You are safe. You are cared for. Let your eyes stay closed and simply rest.', ar: 'أنت في أمان. أنت محاط بالاهتمام. دع عينيك تبقيان مغلقتين واسترح.' },
+    ],
+  },
+] as const;

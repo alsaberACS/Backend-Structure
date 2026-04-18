@@ -1,7 +1,9 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import type { CheckIn } from '@/lib/types';
 import { MOODS } from '@/lib/types';
 import { useLanguage } from '@/lib/i18n';
@@ -11,6 +13,7 @@ interface CheckInCardProps {
 }
 
 export function CheckInCard({ checkin }: CheckInCardProps) {
+  const Colors = useColors();
   const { language } = useLanguage();
   const moodInfo = MOODS.find((m) => m.key === checkin.mood);
   const moodColor = moodInfo?.color || Colors.primary;

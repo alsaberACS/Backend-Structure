@@ -7,7 +7,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import { useApp } from '@/contexts/AppContext';
 import type { AppNotification } from '@/lib/types';
 import { useLanguage, tr, type Language, type TranslationKeys } from '@/lib/i18n';
@@ -30,6 +32,7 @@ function NotificationItem({ item, onPress, onMarkRead, t, language }: {
   t: TranslationKeys;
   language: Language;
 }) {
+  const Colors = useColors();
   return (
     <Pressable
       onPress={() => {
@@ -61,6 +64,7 @@ function NotificationItem({ item, onPress, onMarkRead, t, language }: {
 }
 
 export default function NotificationsScreen() {
+  const Colors = useColors();
   const insets = useSafeAreaInsets();
   const { notifications, markNotificationRead, markAllRead, user } = useApp();
   const { language, t } = useLanguage();
@@ -77,7 +81,7 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+    <View style={[styles.container, { paddingTop: insets.top + webTopInset, backgroundColor: Colors.background }]}>
       <LinearGradient
         colors={[Colors.hero, Colors.heroMid, Colors.primary]}
         start={{ x: 0, y: 0 }}

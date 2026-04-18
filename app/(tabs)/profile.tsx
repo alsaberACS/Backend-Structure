@@ -8,12 +8,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useApp } from '@/contexts/AppContext';
 import { SUBSCRIPTION_PLANS, BADGES, AVATAR_OPTIONS } from '@/lib/types';
 import { useLanguage, tr } from '@/lib/i18n';
 import type { Language } from '@/lib/i18n';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 
+const Colors = StaticColors;
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 function formatHour(h: number, isArabic: boolean): string {
   if (isArabic) {
@@ -35,17 +40,20 @@ const TIER_ICONS: Record<string, string> = {
 };
 
 const TIER_COLORS: Record<string, string> = {
-  free: Colors.success,
-  basic: Colors.primary,
-  premium: Colors.accent,
+  free: StaticColors.success,
+  basic: StaticColors.primary,
+  premium: StaticColors.accent,
 };
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { user, updateUser, setUser, checkins, reputation, earnedBadges, setAvatar, useStreakFreeze, streakData } = useApp();
+  const Colors = useColors();
+  const { isDark, toggleTheme } = useTheme();
+  const { user, updateUser, setUser, checkins, reputation, earnedBadges, setAvatar, useStreakFreeze, streakData, journalEntries, safetyPlan } = useApp();
   const { language, setLanguage, t, isRTL } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const [notificationsOn, setNotificationsOn] = useState(user?.optInNotifications ?? true);
+  const [isExporting, setIsExporting] = useState(false);
   const [quietHoursEnabled, setQuietHoursEnabled] = useState(
     user?.quietHoursStart != null && user?.quietHoursEnd != null
   );
@@ -75,6 +83,45 @@ export default function ProfileScreen() {
   const planName = language === 'ar' ? (currentPlan?.nameAr || 'مجاني') : (currentPlan?.name || 'Free');
   const planPrice = language === 'ar' ? (currentPlan?.priceAr || 'مجاني') : (currentPlan?.price || '$0/mo');
   const planFeatures = language === 'ar' ? (currentPlan?.featuresAr || []) : (currentPlan?.features || []);
+
+  const handleDataExport = async () => {
+    if (!user) return;
+    setIsExporting(true);
+    try {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        user: { id: user.id, username: user.username, language: user.language, subscription: user.subscription, createdAt: user.createdAt },
+        checkins,
+        journalEntries,
+        safetyPlan,
+      };
+      const json = JSON.stringify(payload, null, 2);
+      if (Platform.OS === 'web') {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `nestled-data-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        const fileUri = `${FileSystem.cacheDirectory}nestled-data-${Date.now()}.json`;
+        await FileSystem.writeAsStringAsync(fileUri, json, { encoding: FileSystem.EncodingType.UTF8 });
+        const canShare = await Sharing.isAvailableAsync();
+        if (canShare) {
+          await Sharing.shareAsync(fileUri, {
+            mimeType: 'application/json',
+            dialogTitle: language === 'ar' ? 'تصدير بياناتك' : 'Export Your Data',
+          });
+        }
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch {
+      Alert.alert('', language === 'ar' ? 'تعذّر تصدير البيانات.' : 'Could not export data.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const handleToggleNotifications = (value: boolean) => {
     setNotificationsOn(value);
@@ -206,7 +253,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+    <View style={[styles.container, { paddingTop: insets.top + webTopInset, backgroundColor: Colors.background }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
@@ -358,6 +405,76 @@ export default function ProfileScreen() {
               </View>
             ))}
           </View>
+        </View>
+
+        {/* ─── DARK MODE + SAFETY PLAN ─── */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: Colors.text }]}>
+            {language === 'ar' ? 'الإعدادات الشخصية' : 'Preferences'}
+          </Text>
+
+          <View style={[styles.settingRow, { backgroundColor: Colors.surface, borderColor: Colors.borderLight }]}>
+            <View style={styles.settingLeft}>
+              <Ionicons name={isDark ? 'moon' : 'sunny-outline'} size={20} color={Colors.primary} />
+              <View>
+                <Text style={[styles.settingLabel, { color: Colors.text }]}>
+                  {language === 'ar' ? 'الوضع المظلم' : 'Dark Mode'}
+                </Text>
+                <Text style={[styles.settingHint, { color: Colors.textSecondary }]}>
+                  {isDark
+                    ? (language === 'ar' ? 'مفعّل' : 'Enabled')
+                    : (language === 'ar' ? 'معطّل' : 'Disabled')}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={isDark}
+              onValueChange={() => { toggleTheme(); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+              trackColor={{ true: Colors.primary, false: Colors.border }}
+              thumbColor="#fff"
+            />
+          </View>
+
+          <Pressable
+            onPress={() => router.push('/safety-plan' as any)}
+            style={[styles.settingRow, { backgroundColor: Colors.surface, borderColor: Colors.borderLight }]}
+          >
+            <View style={styles.settingLeft}>
+              <Ionicons name="shield-checkmark-outline" size={20} color={Colors.secondary} />
+              <View>
+                <Text style={[styles.settingLabel, { color: Colors.text }]}>
+                  {language === 'ar' ? 'خطة السلامة' : 'Safety Plan'}
+                </Text>
+                <Text style={[styles.settingHint, { color: Colors.textSecondary }]}>
+                  {safetyPlan
+                    ? (language === 'ar' ? 'محفوظة ✓' : 'Saved ✓')
+                    : (language === 'ar' ? 'أنشئ خطتك الشخصية' : 'Create your personal plan')}
+                </Text>
+              </View>
+            </View>
+            <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={Colors.textTertiary} />
+          </Pressable>
+
+          <Pressable
+            onPress={handleDataExport}
+            disabled={isExporting}
+            style={[styles.settingRow, { backgroundColor: Colors.surface, borderColor: Colors.borderLight, opacity: isExporting ? 0.6 : 1 }]}
+          >
+            <View style={styles.settingLeft}>
+              <Ionicons name="download-outline" size={20} color={Colors.accent} />
+              <View>
+                <Text style={[styles.settingLabel, { color: Colors.text }]}>
+                  {language === 'ar' ? 'تصدير بياناتك' : 'Export My Data'}
+                </Text>
+                <Text style={[styles.settingHint, { color: Colors.textSecondary }]}>
+                  {language === 'ar'
+                    ? 'تحقق، مذكرات، وخطة السلامة'
+                    : 'Check-ins, journal & safety plan'}
+                </Text>
+              </View>
+            </View>
+            <Ionicons name={isExporting ? 'hourglass-outline' : 'share-outline'} size={16} color={Colors.textTertiary} />
+          </Pressable>
         </View>
 
         <View style={styles.section}>

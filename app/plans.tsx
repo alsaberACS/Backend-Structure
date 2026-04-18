@@ -7,7 +7,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import { NMark } from '@/components/NMark';
 import { useApp } from '@/contexts/AppContext';
 import { SUBSCRIPTION_PLANS } from '@/lib/types';
@@ -32,6 +34,7 @@ const AMINA_SPECIALTIES_AR = ['القلق', 'الصدمات', 'العلاقات'
 const MEMBER_AVATARS = ['🐻', '🦊', '🐼', '🦁', '🌙'];
 
 export default function PlansScreen() {
+  const Colors = useColors();
   const insets = useSafeAreaInsets();
   const { user, updateSubscription } = useApp();
   const { language, t, isRTL } = useLanguage();
@@ -67,7 +70,7 @@ export default function PlansScreen() {
   const aminaSpecialties = language === 'ar' ? AMINA_SPECIALTIES_AR : AMINA_SPECIALTIES;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+    <View style={[styles.container, { paddingTop: insets.top + webTopInset, backgroundColor: Colors.background }]}>
       <LinearGradient
         colors={[Colors.hero, Colors.heroMid, Colors.primary]}
         start={{ x: 0, y: 0 }}

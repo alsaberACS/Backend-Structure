@@ -7,7 +7,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import { useLanguage } from '@/lib/i18n';
 
 type Phase = 'idle' | 'inhale' | 'hold' | 'exhale' | 'done';
@@ -58,6 +60,7 @@ const TECHNIQUES = [
 ];
 
 export default function BreatheScreen() {
+  const Colors = useColors();
   const insets = useSafeAreaInsets();
   const { language, isRTL } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
@@ -210,7 +213,7 @@ export default function BreatheScreen() {
   const phaseColor = getPhaseColor();
 
   return (
-    <Animated.View style={[styles.container, { opacity: opacityAnim }]}>
+    <Animated.View style={[styles.container, { opacity: opacityAnim, backgroundColor: Colors.background }]}>
       <LinearGradient
         colors={[Colors.hero, Colors.heroMid, `${phaseColor}33`]}
         style={StyleSheet.absoluteFill}

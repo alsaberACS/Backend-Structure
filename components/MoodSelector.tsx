@@ -1,7 +1,9 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import type { MoodType } from '@/lib/types';
 import { MOODS } from '@/lib/types';
 import { useLanguage } from '@/lib/i18n';
@@ -12,6 +14,7 @@ interface MoodSelectorProps {
 }
 
 export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
+  const Colors = useColors();
   const { language } = useLanguage();
 
   const handleSelect = (mood: MoodType) => {

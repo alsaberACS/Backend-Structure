@@ -15,6 +15,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
 import { AppProvider } from "@/contexts/AppContext";
 import { LanguageProvider } from "@/lib/i18n";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,10 +23,7 @@ function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerBackTitle: "Back" }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="room/[id]"
-        options={{ headerShown: false }}
-      />
+      <Stack.Screen name="room/[id]" options={{ headerShown: false }} />
       <Stack.Screen
         name="checkin"
         options={{
@@ -36,10 +34,10 @@ function RootLayoutNav() {
           contentStyle: { backgroundColor: "transparent" },
         }}
       />
-      <Stack.Screen
-        name="onboarding"
-        options={{ headerShown: false }}
-      />
+      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="breathe" options={{ headerShown: false }} />
+      <Stack.Screen name="meditate" options={{ headerShown: false }} />
+      <Stack.Screen name="safety-plan" options={{ headerShown: false }} />
     </Stack>
   );
 }
@@ -65,11 +63,13 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView>
           <KeyboardProvider>
-            <LanguageProvider>
-              <AppProvider>
-                <RootLayoutNav />
-              </AppProvider>
-            </LanguageProvider>
+            <ThemeProvider>
+              <LanguageProvider>
+                <AppProvider>
+                  <RootLayoutNav />
+                </AppProvider>
+              </LanguageProvider>
+            </ThemeProvider>
           </KeyboardProvider>
         </GestureHandlerRootView>
       </QueryClientProvider>

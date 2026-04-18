@@ -6,7 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import { NMark } from '@/components/NMark';
 import { useApp } from '@/contexts/AppContext';
 import { MoodSelector } from '@/components/MoodSelector';
@@ -15,6 +17,7 @@ import { CHECKIN_TOPICS, MOODS } from '@/lib/types';
 import { useLanguage, tr } from '@/lib/i18n';
 
 export default function CheckInScreen() {
+  const Colors = useColors();
   const insets = useSafeAreaInsets();
   const { addCheckin, requestSupport } = useApp();
   const { language, t } = useLanguage();
@@ -47,7 +50,7 @@ export default function CheckInScreen() {
   ];
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: Colors.background }]}>
       <View style={styles.sheetHeader}>
         <View style={styles.sheetBrand}>
           <NMark size="xs" />

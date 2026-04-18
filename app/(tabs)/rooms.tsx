@@ -7,7 +7,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import { useApp } from '@/contexts/AppContext';
 import { RoomCard } from '@/components/RoomCard';
 import { ConsentSheet } from '@/components/ConsentSheet';
@@ -15,6 +17,7 @@ import { NMark } from '@/components/NMark';
 import { useLanguage, tr } from '@/lib/i18n';
 
 export default function RoomsScreen() {
+  const Colors = useColors();
   const insets = useSafeAreaInsets();
   const { rooms, consents, giveConsent, user } = useApp();
   const { language, t, isRTL } = useLanguage();
@@ -50,7 +53,7 @@ export default function RoomsScreen() {
   const totalActiveUsers = groupRooms.reduce((sum, r) => sum + (r.activeNow || 0), 0);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+    <View style={[styles.container, { paddingTop: insets.top + webTopInset, backgroundColor: Colors.background }]}>
       <LinearGradient
         colors={[Colors.hero, Colors.heroMid, Colors.primary]}
         start={{ x: 0, y: 0 }}

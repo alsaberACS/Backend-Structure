@@ -2,8 +2,11 @@ import React from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
 import { useLanguage, tr } from '@/lib/i18n';
+
+const Colors = StaticColors;
 
 interface ConsentSheetProps {
   roomName: string;
@@ -39,6 +42,7 @@ const THERAPIST_ICONS = [
 ];
 
 export function ConsentSheet({ roomName, variant = 'room', onAccept, onDecline }: ConsentSheetProps) {
+  const Colors = useColors();
   const { language, t } = useLanguage();
   const isTherapist = variant === 'therapist';
   const termKeys = isTherapist ? THERAPIST_TERM_KEYS : ROOM_TERM_KEYS;

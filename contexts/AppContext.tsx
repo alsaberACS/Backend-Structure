@@ -4,8 +4,9 @@ import { getData, setData, KEYS } from '@/lib/storage';
 import type {
   User, CheckIn, Room, Message, AppNotification, MoodType,
   SupportRequest, TherapistQueueItem, Report, SubscriptionTier, BadgeKey, StreakData, Badge,
+  JournalEntry, SafetyPlan,
 } from '@/lib/types';
-import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS, PREMIUM_THREAD_TTL_HOURS, THERAPIST_MESSAGE_LIMITS, BADGES, STREAK_MILESTONES } from '@/lib/types';
+import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS, PREMIUM_THREAD_TTL_HOURS, THERAPIST_MESSAGE_LIMITS, BADGES, STREAK_MILESTONES, DISTRESSED_MOODS } from '@/lib/types';
 
 interface AppContextValue {
   user: User | null;
@@ -47,6 +48,14 @@ interface AppContextValue {
   clearPendingBadge: () => void;
   setAvatar: (emoji: string) => Promise<void>;
   useStreakFreeze: () => Promise<void>;
+  journalEntries: JournalEntry[];
+  addJournalEntry: (title: string, body: string, moodTag?: MoodType) => Promise<JournalEntry>;
+  updateJournalEntry: (id: string, title: string, body: string, moodTag?: MoodType) => Promise<void>;
+  deleteJournalEntry: (id: string) => Promise<void>;
+  safetyPlan: SafetyPlan | null;
+  saveSafetyPlan: (plan: Omit<SafetyPlan, 'userId' | 'updatedAt'>) => Promise<void>;
+  pendingSuggestion: MoodType | null;
+  clearPendingSuggestion: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -289,6 +298,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [pendingMilestone, setPendingMilestone] = useState<number | null>(null);
   const [pendingBadge, setPendingBadge] = useState<Badge | null>(null);
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
+  const [safetyPlan, setSafetyPlan] = useState<SafetyPlan | null>(null);
+  const [pendingSuggestion, setPendingSuggestion] = useState<MoodType | null>(null);
 
   useEffect(() => {
     loadData();
@@ -296,7 +308,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   async function loadData() {
     try {
-      const [u, c, n, con, bl, sr, tq, rep, streak] = await Promise.all([
+      const [u, c, n, con, bl, sr, tq, rep, streak, journal, sp] = await Promise.all([
         getData<User>(KEYS.USER),
         getData<CheckIn[]>(KEYS.CHECKINS),
         getData<AppNotification[]>(KEYS.NOTIFICATIONS),
@@ -306,6 +318,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         getData<TherapistQueueItem[]>(KEYS.THERAPIST_QUEUE),
         getData<Record<string, number>>(KEYS.REPUTATION),
         getData<StreakData>(KEYS.STREAK),
+        getData<JournalEntry[]>(KEYS.JOURNAL),
+        getData<SafetyPlan>(KEYS.SAFETY_PLAN),
       ]);
 
       if (u) {
@@ -320,6 +334,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (tq) setTherapistQueue(tq);
       if (rep) setReputation(rep);
       if (streak) setStreakData(streak);
+      if (journal) setJournalEntries(journal);
+      if (sp) setSafetyPlan(sp);
 
       const generatedRooms = generateRooms();
       setRooms(generatedRooms);
@@ -477,6 +493,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return updated;
       });
     }, msg.delay);
+
+    if (DISTRESSED_MOODS.includes(mood)) {
+      setTimeout(() => setPendingSuggestion(mood), 800);
+    }
 
     return checkin;
   }, [user, checkins, streakData]);
@@ -744,6 +764,56 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPendingBadge(null);
   }, []);
 
+  const clearPendingSuggestion = useCallback(() => {
+    setPendingSuggestion(null);
+  }, []);
+
+  const addJournalEntry = useCallback(async (title: string, body: string, moodTag?: MoodType): Promise<JournalEntry> => {
+    const entry: JournalEntry = {
+      id: generateId(),
+      userId: user?.id || '',
+      title: title.trim(),
+      body: body.trim(),
+      moodTag,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    setJournalEntries((prev) => {
+      const updated = [entry, ...prev];
+      setData(KEYS.JOURNAL, updated);
+      return updated;
+    });
+    return entry;
+  }, [user]);
+
+  const updateJournalEntry = useCallback(async (id: string, title: string, body: string, moodTag?: MoodType) => {
+    setJournalEntries((prev) => {
+      const updated = prev.map((e) =>
+        e.id === id ? { ...e, title: title.trim(), body: body.trim(), moodTag, updatedAt: Date.now() } : e
+      );
+      setData(KEYS.JOURNAL, updated);
+      return updated;
+    });
+  }, []);
+
+  const deleteJournalEntry = useCallback(async (id: string) => {
+    setJournalEntries((prev) => {
+      const updated = prev.filter((e) => e.id !== id);
+      setData(KEYS.JOURNAL, updated);
+      return updated;
+    });
+  }, []);
+
+  const saveSafetyPlan = useCallback(async (plan: Omit<SafetyPlan, 'userId' | 'updatedAt'>) => {
+    const full: SafetyPlan = {
+      ...plan,
+      userId: user?.id || '',
+      updatedAt: Date.now(),
+    };
+    setSafetyPlan(full);
+    await setData(KEYS.SAFETY_PLAN, full);
+  }, [user]);
+
   const setAvatar = useCallback(async (emoji: string) => {
     if (!user) return;
     const updated = { ...user, avatarEmoji: emoji };
@@ -921,6 +991,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     clearPendingBadge,
     setAvatar,
     useStreakFreeze: useStreakFreezeCallback,
+    journalEntries,
+    addJournalEntry,
+    updateJournalEntry,
+    deleteJournalEntry,
+    safetyPlan,
+    saveSafetyPlan,
+    pendingSuggestion,
+    clearPendingSuggestion,
   }), [
     user, setUser, createUser, updateUser, updateSubscription, checkins, addCheckin, todayCheckin,
     rooms, messages, addMessage, notifications, unreadCount,
@@ -929,6 +1007,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     therapistQueue, requestTherapist, canMessageTherapist, therapistMessagesUsed,
     reports, reportContent, reputation, earnedBadges, markMessageHelpful, addReaction, streakData, isLoading,
     pendingMilestone, clearPendingMilestone, pendingBadge, clearPendingBadge, setAvatar, useStreakFreezeCallback,
+    journalEntries, addJournalEntry, updateJournalEntry, deleteJournalEntry,
+    safetyPlan, saveSafetyPlan, pendingSuggestion, clearPendingSuggestion,
   ]);
 
   return (

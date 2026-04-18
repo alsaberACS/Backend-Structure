@@ -7,22 +7,41 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+import { useTheme } from '@/contexts/ThemeContext';
 import { NMark } from '@/components/NMark';
 import { useApp } from '@/contexts/AppContext';
 import { CheckInCard } from '@/components/CheckInCard';
 import { ConsentSheet } from '@/components/ConsentSheet';
-import { MOODS, THERAPIST_MESSAGE_LIMITS } from '@/lib/types';
+import { MOODS, THERAPIST_MESSAGE_LIMITS, DISTRESSED_MOODS } from '@/lib/types';
 import { useLanguage, tr } from '@/lib/i18n';
 import { getDailyAffirmation } from '@/lib/affirmations';
+import { scheduleStreakReminderIfNeeded } from '@/lib/notifications';
 
+const Colors = StaticColors;
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed, streakData, pendingMilestone, clearPendingMilestone, pendingBadge, clearPendingBadge } = useApp();
+  const Colors = useColors();
+  const { isDark } = useTheme();
+  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed, streakData, pendingMilestone, clearPendingMilestone, pendingBadge, clearPendingBadge, pendingSuggestion, clearPendingSuggestion } = useApp();
   const { language, t, isRTL } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const affirmation = getDailyAffirmation();
   const [showMonthlyMood, setShowMonthlyMood] = useState(false);
+  const [showMoodSuggestion, setShowMoodSuggestion] = useState(false);
+
+  React.useEffect(() => {
+    if (pendingSuggestion) {
+      setShowMoodSuggestion(true);
+    }
+  }, [pendingSuggestion]);
+
+  React.useEffect(() => {
+    if (user) {
+      scheduleStreakReminderIfNeeded(!!todayCheckin);
+    }
+  }, [user?.id, !!todayCheckin]);
 
   React.useEffect(() => {
     if (!user) {
@@ -179,8 +198,46 @@ export default function HomeScreen() {
 
   const { grid: monthlyGrid, monthName } = getMonthlyGrid();
 
+  const moodSuggestionData = React.useMemo(() => {
+    if (!pendingSuggestion) return null;
+    const moodInfo = MOODS.find(m => m.key === pendingSuggestion);
+    const isDistressed = DISTRESSED_MOODS.includes(pendingSuggestion);
+    return {
+      moodInfo,
+      suggestions: isDistressed ? [
+        {
+          icon: 'leaf-outline' as const,
+          color: Colors.sky,
+          titleEn: 'Breathe',
+          titleAr: 'تنفس',
+          descEn: 'A 4-7-8 breathing exercise',
+          descAr: 'تمرين تنفس ٤-٧-٨',
+          onPress: () => { setShowMoodSuggestion(false); clearPendingSuggestion(); router.push('/breathe' as any); },
+        },
+        {
+          icon: 'moon-outline' as const,
+          color: Colors.primary,
+          titleEn: 'Meditate',
+          titleAr: 'تأمل',
+          descEn: 'A guided session for you',
+          descAr: 'جلسة تأمل موجّهة',
+          onPress: () => { setShowMoodSuggestion(false); clearPendingSuggestion(); router.push('/meditate' as any); },
+        },
+        {
+          icon: 'book-outline' as const,
+          color: Colors.accent,
+          titleEn: 'Journal',
+          titleAr: 'دوّن أفكارك',
+          descEn: 'Write out your feelings',
+          descAr: 'اكتب مشاعرك',
+          onPress: () => { setShowMoodSuggestion(false); clearPendingSuggestion(); router.push('/(tabs)/journal' as any); },
+        },
+      ] : [],
+    };
+  }, [pendingSuggestion, Colors, clearPendingSuggestion]);
+
   return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+    <View style={[styles.container, { paddingTop: insets.top + webTopInset, backgroundColor: Colors.background }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
@@ -437,6 +494,30 @@ export default function HomeScreen() {
                 {language === 'ar' ? '٣ أساليب' : '3 techniques'}
               </Text>
             </Pressable>
+
+            <Pressable
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                router.push('/meditate' as any);
+              }}
+              style={({ pressed }) => [
+                styles.actionCard,
+                pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+              ]}
+            >
+              <LinearGradient
+                colors={[Colors.primary + '25', Colors.primary + '0A']}
+                style={styles.actionGradient}
+              >
+                <Ionicons name="moon" size={22} color={Colors.primary} />
+              </LinearGradient>
+              <Text style={[styles.actionLabel, rtlText]}>
+                {language === 'ar' ? 'التأمل' : 'Meditate'}
+              </Text>
+              <Text style={[styles.actionSub, rtlText]}>
+                {language === 'ar' ? '٦ جلسات' : '6 sessions'}
+              </Text>
+            </Pressable>
           </View>
         </View>
 
@@ -634,6 +715,72 @@ export default function HomeScreen() {
             >
               <Ionicons name="heart" size={16} color="#FFF" />
               <Text style={styles.milestoneCtaText}>{tr(t.badges.badgeEarnedCta, language)}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ─── MOOD SUGGESTION MODAL ─── */}
+      <Modal
+        visible={showMoodSuggestion && !!pendingSuggestion && !!moodSuggestionData}
+        animationType="slide"
+        transparent
+        onRequestClose={() => { setShowMoodSuggestion(false); clearPendingSuggestion(); }}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}>
+          <View style={{
+            backgroundColor: Colors.surface,
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
+            padding: 24,
+            paddingBottom: insets.bottom + 28,
+            gap: 16,
+          }}>
+            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: Colors.borderLight, alignSelf: 'center', marginBottom: 4 }} />
+            <View style={{ alignItems: 'center', gap: 8 }}>
+              <Text style={{ fontSize: 32 }}>{moodSuggestionData?.moodInfo?.emoji}</Text>
+              <Text style={{ fontSize: 18, fontFamily: 'Inter_700Bold', color: Colors.text, textAlign: 'center' }}>
+                {language === 'ar' ? 'نحن هنا معك' : "We\u2019re here with you"}
+              </Text>
+              <Text style={{ fontSize: 14, fontFamily: 'Inter_400Regular', color: Colors.textSecondary, textAlign: 'center', lineHeight: 20 }}>
+                {language === 'ar'
+                  ? 'يبدو أنك تمر بوقت صعب. هل تريد تجربة أحد هذه الأنشطة؟'
+                  : 'It sounds like you\'re having a hard time. Would any of these help?'}
+              </Text>
+            </View>
+            {moodSuggestionData?.suggestions.map((s, i) => (
+              <Pressable
+                key={i}
+                onPress={s.onPress}
+                style={({ pressed }) => [{
+                  flexDirection: 'row' as const,
+                  alignItems: 'center' as const,
+                  gap: 14,
+                  backgroundColor: Colors.surfaceElevated,
+                  borderRadius: 16,
+                  padding: 16,
+                  borderWidth: 1,
+                  borderColor: Colors.borderLight,
+                  opacity: pressed ? 0.88 : 1,
+                }]}
+              >
+                <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: s.color + '18', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={s.icon} size={22} color={s.color} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 15, fontFamily: 'Inter_600SemiBold', color: Colors.text }}>{language === 'ar' ? s.titleAr : s.titleEn}</Text>
+                  <Text style={{ fontSize: 13, fontFamily: 'Inter_400Regular', color: Colors.textSecondary }}>{language === 'ar' ? s.descAr : s.descEn}</Text>
+                </View>
+                <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={Colors.textTertiary} />
+              </Pressable>
+            ))}
+            <Pressable
+              onPress={() => { setShowMoodSuggestion(false); clearPendingSuggestion(); }}
+              style={{ paddingVertical: 12, alignItems: 'center' }}
+            >
+              <Text style={{ fontSize: 14, fontFamily: 'Inter_500Medium', color: Colors.textTertiary }}>
+                {language === 'ar' ? 'ليس الآن' : 'Not right now'}
+              </Text>
             </Pressable>
           </View>
         </View>

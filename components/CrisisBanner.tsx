@@ -1,7 +1,9 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Linking, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import { useLanguage, tr } from '@/lib/i18n';
 
 interface CrisisBannerProps {
@@ -9,6 +11,7 @@ interface CrisisBannerProps {
 }
 
 export function CrisisBanner({ onDismiss }: CrisisBannerProps) {
+  const Colors = useColors();
   const { language, t } = useLanguage();
 
   const handleCall = () => {

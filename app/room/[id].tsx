@@ -8,7 +8,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Colors from '@/constants/colors';
+import StaticColors from '@/constants/colors';
+import { useColors } from '@/hooks/useColors';
+const Colors = StaticColors;
 import { useApp } from '@/contexts/AppContext';
 import { MessageBubble } from '@/components/MessageBubble';
 import { CrisisBanner } from '@/components/CrisisBanner';
@@ -18,6 +20,7 @@ import type { Message, BadgeKey } from '@/lib/types';
 import { useLanguage, tr } from '@/lib/i18n';
 
 export default function RoomScreen() {
+  const Colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { language, t, isRTL } = useLanguage();
@@ -221,7 +224,7 @@ export default function RoomScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: Colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={0}
     >
