@@ -427,97 +427,128 @@ export default function HomeScreen() {
         {/* ─── SECTION 5: CONNECT & SUPPORT (quick actions) ─── */}
         <View style={styles.section}>
           <Text style={[styles.sectionHeading, rtlText]}>{tr(t.home.quickActions, language)}</Text>
-          <View style={[styles.actionRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={styles.actionList}>
+
+            {/* Join a Room */}
             <Pressable
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 router.push('/(tabs)/rooms' as any);
               }}
               style={({ pressed }) => [
-                styles.actionCard,
-                pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+                styles.actionRow,
+                isRTL && { flexDirection: 'row-reverse' },
+                pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
               ]}
             >
               <LinearGradient
-                colors={[Colors.secondary + '25', Colors.secondary + '0A']}
-                style={styles.actionGradient}
+                colors={[Colors.secondary, Colors.secondary + 'CC']}
+                style={styles.actionIconWrap}
               >
-                <Ionicons name="chatbubbles" size={22} color={Colors.secondary} />
+                <Ionicons name="chatbubbles" size={26} color="#FFF" />
               </LinearGradient>
-              <Text style={[styles.actionLabel, rtlText]}>{tr(t.home.joinRoom, language)}</Text>
-              <Text style={[styles.actionSub, rtlText]}>{groupRooms.length} {tr(t.home.categories, language)}</Text>
+              <View style={[styles.actionContent, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.actionLabel, rtlText]}>{tr(t.home.joinRoom, language)}</Text>
+                <Text style={[styles.actionSub, rtlText]}>
+                  {language === 'ar' ? `${groupRooms.length} فئات للدعم` : `${groupRooms.length} support categories`}
+                </Text>
+              </View>
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={Colors.textTertiary} />
             </Pressable>
 
+            {/* Message Therapist */}
             <Pressable
               onPress={handleRequestTherapist}
               style={({ pressed }) => [
-                styles.actionCard,
-                pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+                styles.actionRow,
+                isRTL && { flexDirection: 'row-reverse' },
+                pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
               ]}
             >
               <LinearGradient
-                colors={[Colors.accent + '25', Colors.accent + '0A']}
-                style={styles.actionGradient}
+                colors={[Colors.accent, Colors.accent + 'CC']}
+                style={styles.actionIconWrap}
               >
-                <Ionicons name="mail" size={22} color={Colors.accent} />
+                <Ionicons name="mail" size={26} color="#FFF" />
               </LinearGradient>
-              <Text style={[styles.actionLabel, rtlText]}>{tr(t.home.messageTherapist, language)}</Text>
-              <Text style={[styles.actionSub, rtlText]}>
-                {user.subscription === 'free'
-                  ? tr(t.home.upgradeRequired, language)
-                  : user.subscription === 'basic'
-                    ? `${Math.max(0, 3 - therapistMessagesUsed)} ${tr(t.home.messagesLeft, language)}`
-                    : tr(t.home.unlimited, language)}
-              </Text>
+              <View style={[styles.actionContent, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.actionLabel, rtlText]}>{tr(t.home.messageTherapist, language)}</Text>
+                <Text style={[styles.actionSub, rtlText]}>
+                  {user.subscription === 'free'
+                    ? tr(t.home.upgradeRequired, language)
+                    : user.subscription === 'basic'
+                      ? `${Math.max(0, 3 - therapistMessagesUsed)} ${tr(t.home.messagesLeft, language)}`
+                      : tr(t.home.unlimited, language)}
+                </Text>
+              </View>
+              {user.subscription === 'free' && (
+                <View style={styles.actionBadge}>
+                  <Text style={styles.actionBadgeText}>{language === 'ar' ? 'ترقية' : 'Pro'}</Text>
+                </View>
+              )}
+              {user.subscription !== 'free' && (
+                <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={Colors.textTertiary} />
+              )}
             </Pressable>
 
+            {/* Breathe */}
             <Pressable
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 router.push('/breathe' as any);
               }}
               style={({ pressed }) => [
-                styles.actionCard,
-                pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+                styles.actionRow,
+                isRTL && { flexDirection: 'row-reverse' },
+                pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
               ]}
             >
               <LinearGradient
-                colors={[Colors.sky + '25', Colors.sky + '0A']}
-                style={styles.actionGradient}
+                colors={[Colors.sky, Colors.sky + 'CC']}
+                style={styles.actionIconWrap}
               >
-                <Ionicons name="leaf" size={22} color={Colors.sky} />
+                <Ionicons name="leaf" size={26} color="#FFF" />
               </LinearGradient>
-              <Text style={[styles.actionLabel, rtlText]}>
-                {language === 'ar' ? 'تمرين التنفس' : 'Breathe'}
-              </Text>
-              <Text style={[styles.actionSub, rtlText]}>
-                {language === 'ar' ? '٣ أساليب' : '3 techniques'}
-              </Text>
+              <View style={[styles.actionContent, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.actionLabel, rtlText]}>
+                  {language === 'ar' ? 'تمرين التنفس' : 'Breathe'}
+                </Text>
+                <Text style={[styles.actionSub, rtlText]}>
+                  {language === 'ar' ? '٣ تقنيات للاسترخاء' : '3 calming techniques'}
+                </Text>
+              </View>
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={Colors.textTertiary} />
             </Pressable>
 
+            {/* Meditate */}
             <Pressable
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 router.push('/meditate' as any);
               }}
               style={({ pressed }) => [
-                styles.actionCard,
-                pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+                styles.actionRow,
+                isRTL && { flexDirection: 'row-reverse' },
+                pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
               ]}
             >
               <LinearGradient
-                colors={[Colors.primary + '25', Colors.primary + '0A']}
-                style={styles.actionGradient}
+                colors={[Colors.primary, Colors.primary + 'CC']}
+                style={styles.actionIconWrap}
               >
-                <Ionicons name="moon" size={22} color={Colors.primary} />
+                <Ionicons name="moon" size={26} color="#FFF" />
               </LinearGradient>
-              <Text style={[styles.actionLabel, rtlText]}>
-                {language === 'ar' ? 'التأمل' : 'Meditate'}
-              </Text>
-              <Text style={[styles.actionSub, rtlText]}>
-                {language === 'ar' ? '٦ جلسات' : '6 sessions'}
-              </Text>
+              <View style={[styles.actionContent, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.actionLabel, rtlText]}>
+                  {language === 'ar' ? 'التأمل الموجّه' : 'Meditate'}
+                </Text>
+                <Text style={[styles.actionSub, rtlText]}>
+                  {language === 'ar' ? '٦ جلسات مخصصة' : '6 guided sessions'}
+                </Text>
+              </View>
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={Colors.textTertiary} />
             </Pressable>
+
           </View>
         </View>
 
@@ -1253,21 +1284,53 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_700Bold',
     color: Colors.text,
   },
+  actionList: {
+    gap: 10,
+  },
   actionRow: {
     flexDirection: 'row',
-    gap: 12,
-  },
-  actionCard: {
-    flex: 1,
+    alignItems: 'center',
+    gap: 14,
     backgroundColor: Colors.surface,
     borderRadius: 18,
-    padding: 18,
-    gap: 10,
+    padding: 16,
     shadowColor: '#1A1010',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.07,
     shadowRadius: 8,
     elevation: 2,
+  },
+  actionIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionContent: {
+    flex: 1,
+    gap: 3,
+  },
+  actionLabel: {
+    fontSize: 16,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+  },
+  actionSub: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: Colors.textTertiary,
+  },
+  actionBadge: {
+    backgroundColor: Colors.accent + '20',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  actionBadgeText: {
+    fontSize: 12,
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.accent,
   },
   actionGradient: {
     width: 44,
@@ -1275,16 +1338,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  actionLabel: {
-    fontSize: 14,
-    fontFamily: 'Inter_600SemiBold',
-    color: Colors.text,
-  },
-  actionSub: {
-    fontSize: 12,
-    fontFamily: 'Inter_400Regular',
-    color: Colors.textTertiary,
   },
   threadsSection: {
     gap: 10,
