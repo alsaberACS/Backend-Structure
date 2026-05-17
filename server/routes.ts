@@ -134,6 +134,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return res.json({ tickets: supportTickets, total: supportTickets.length });
   });
 
+  app.post('/api/moderate', async (req: Request, res: Response) => {
+    const message = sanitizeString(req.body?.message, 2000);
+    if (!message) return res.status(400).json({ error: 'No message provided' });
+
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      return res.json({ flagged: false, unavailable: true });
+    }
+
+    try {
+      const response = await fetch('https://api.openai.com/v1/moderations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({ input: message, model: 'omni-moderation-latest' }),
+      });
+
+      const data = await response.json() as any;
+      const result = data.results?.[0];
+
+      if (!result) return res.status(502).json({ error: 'Invalid moderation response' });
+
+      return res.json({
+        flagged: result.flagged,
+        categories: result.categories,
+      });
+    } catch (err) {
+      console.error('[Moderation] Error:', err);
+      return res.json({ flagged: false, unavailable: true });
+    }
+  });
+
   app.get('/api/health', (_req: Request, res: Response) => {
     return res.json({ status: 'ok', timestamp: new Date().toISOString() });
   });

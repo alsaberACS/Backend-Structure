@@ -17,6 +17,7 @@ const KEYS = {
   THEME: '@nestled_theme',
   GRATITUDES: '@nestled_gratitudes',
   MOOD_SESSIONS: '@nestled_mood_sessions',
+  HELPFUL_MARKS_GIVEN: '@nestled_helpful_marks',
 };
 
 export async function getData<T>(key: string): Promise<T | null> {

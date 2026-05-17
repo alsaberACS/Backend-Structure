@@ -79,13 +79,14 @@ export interface Badge {
   emoji: string;
   description: string;
   threshold: number;
+  minDays: number;
 }
 
 export const BADGES: Badge[] = [
-  { key: 'listener', label: 'Listener', emoji: '\u{1F442}', description: 'Received 3 helpful tags', threshold: 3 },
-  { key: 'supporter', label: 'Supporter', emoji: '\u{1F49A}', description: 'Received 10 helpful tags', threshold: 10 },
-  { key: 'guardian', label: 'Guardian', emoji: '\u{1F6E1}\uFE0F', description: 'Received 25 helpful tags', threshold: 25 },
-  { key: 'healer', label: 'Healer', emoji: '\u2728', description: 'Received 50 helpful tags', threshold: 50 },
+  { key: 'listener', label: 'Listener', emoji: '\u{1F442}', description: 'Received 3 helpful tags', threshold: 3, minDays: 0 },
+  { key: 'supporter', label: 'Supporter', emoji: '\u{1F49A}', description: 'Received 10 helpful tags', threshold: 10, minDays: 7 },
+  { key: 'guardian', label: 'Guardian', emoji: '\u{1F6E1}\uFE0F', description: 'Received 25 helpful tags', threshold: 25, minDays: 14 },
+  { key: 'healer', label: 'Healer', emoji: '\u2728', description: 'Received 50 helpful tags', threshold: 50, minDays: 30 },
 ];
 
 export interface AppNotification {

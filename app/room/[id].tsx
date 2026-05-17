@@ -18,6 +18,7 @@ import { scanMessage } from '@/lib/moderation';
 import { ROOM_CATEGORIES, BADGES, ROOM_PINNED_RESOURCES } from '@/lib/types';
 import type { Message, BadgeKey } from '@/lib/types';
 import { useLanguage, tr } from '@/lib/i18n';
+import { apiRequest } from '@/lib/query-client';
 
 export default function RoomScreen() {
   const Colors = useColors();
@@ -39,6 +40,7 @@ export default function RoomScreen() {
   const [inputText, setInputText] = useState('');
   const [showCrisis, setShowCrisis] = useState(false);
   const [sending, setSending] = useState(false);
+  const [lastPostTime, setLastPostTime] = useState(0);
   const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showPinned, setShowPinned] = useState(true);
@@ -125,27 +127,58 @@ export default function RoomScreen() {
     const trimmed = inputText.trim();
     if (!trimmed || sending) return;
 
-    const scan = scanMessage(trimmed);
-
-    if (scan.hits.self_harm) {
-      setShowCrisis(true);
-    }
-
-    if (scan.hits.doxxing || scan.hits.dangerous_advice) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      if (Platform.OS === 'web') {
-        alert(tr(t.room.messageBlockedMsg, language));
-      } else {
-        Alert.alert(
-          tr(t.room.messageBlocked, language),
-          tr(t.room.messageBlockedMsg, language)
-        );
-      }
+    // 1. Account age gate — new accounts must be at least 24 hours old
+    const accountAgeMs = Date.now() - (user?.createdAt || 0);
+    const MIN_AGE_MS = 24 * 60 * 60 * 1000;
+    if (accountAgeMs < MIN_AGE_MS) {
+      const hoursLeft = Math.ceil((MIN_AGE_MS - accountAgeMs) / 3_600_000);
+      const title = language === 'ar' ? 'حساب جديد' : 'Account Too New';
+      const msg = language === 'ar'
+        ? `يمكنك النشر في الغرف بعد ${hoursLeft} ساعة من إنشاء حسابك.`
+        : `You can post in rooms after your account is ${hoursLeft} more hour${hoursLeft === 1 ? '' : 's'} old.`;
+      Platform.OS === 'web' ? alert(msg) : Alert.alert(title, msg);
       return;
     }
 
+    // 2. Per-message cooldown — 8 seconds between posts
+    if (Date.now() - lastPostTime < 8_000) {
+      const msg = language === 'ar' ? 'يرجى الانتظار قليلاً بين الرسائل.' : 'Please wait a moment before sending another message.';
+      Platform.OS === 'web' ? alert(msg) : Alert.alert('', msg);
+      return;
+    }
+
+    // 3. Local keyword scan
+    const scan = scanMessage(trimmed);
+    if (scan.hits.self_harm) setShowCrisis(true);
+    if (scan.hits.doxxing || scan.hits.dangerous_advice) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Platform.OS === 'web'
+        ? alert(tr(t.room.messageBlockedMsg, language))
+        : Alert.alert(tr(t.room.messageBlocked, language), tr(t.room.messageBlockedMsg, language));
+      return;
+    }
+
+    // 4. AI moderation via backend (fail-open if unavailable)
     setSending(true);
+    try {
+      const res = await apiRequest('POST', '/api/moderate', { message: trimmed });
+      const json = await res.json() as { flagged: boolean; unavailable?: boolean };
+      if (json.flagged) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        const title = language === 'ar' ? 'مراجعة المحتوى' : 'Content Review';
+        const msg = language === 'ar'
+          ? 'قد تحتوي رسالتك على محتوى يخالف إرشادات مجتمعنا. يرجى مراجعتها.'
+          : 'Your message may violate our community guidelines. Please review it before sending.';
+        Platform.OS === 'web' ? alert(msg) : Alert.alert(title, msg);
+        setSending(false);
+        return;
+      }
+    } catch {
+      // fail-open: allow the message through if the moderation API is unreachable
+    }
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setLastPostTime(Date.now());
     setInputText('');
     await addMessage(id || '', trimmed);
     setSending(false);
@@ -153,7 +186,7 @@ export default function RoomScreen() {
     setTimeout(() => {
       flatListRef.current?.scrollToEnd({ animated: true });
     }, 100);
-  }, [inputText, sending, id, addMessage, language, t]);
+  }, [inputText, sending, id, addMessage, language, t, user, lastPostTime]);
 
   const handleLongPress = useCallback((msg: Message) => {
     if (msg.senderId === user?.id || msg.senderId === 'system') return;

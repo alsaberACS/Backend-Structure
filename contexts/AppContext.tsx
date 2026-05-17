@@ -308,6 +308,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [pendingSuggestion, setPendingSuggestion] = useState<MoodType | null>(null);
   const [gratitudes, setGratitudes] = useState<GratitudeEntry[]>([]);
   const [moodSessions, setMoodSessions] = useState<MoodSession[]>([]);
+  const [helpfulMarksGiven, setHelpfulMarksGiven] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     loadData();
@@ -315,7 +316,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   async function loadData() {
     try {
-      const [u, c, n, con, bl, sr, tq, rep, streak, journal, sp, grats, sessions] = await Promise.all([
+      const [u, c, n, con, bl, sr, tq, rep, streak, journal, sp, grats, sessions, helpfulMarks] = await Promise.all([
         getData<User>(KEYS.USER),
         getData<CheckIn[]>(KEYS.CHECKINS),
         getData<AppNotification[]>(KEYS.NOTIFICATIONS),
@@ -329,6 +330,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         getData<SafetyPlan>(KEYS.SAFETY_PLAN),
         getData<GratitudeEntry[]>(KEYS.GRATITUDES),
         getData<MoodSession[]>(KEYS.MOOD_SESSIONS),
+        getData<Record<string, string[]>>(KEYS.HELPFUL_MARKS_GIVEN),
       ]);
 
       if (u) {
@@ -347,6 +349,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (sp) setSafetyPlan(sp);
       if (grats) setGratitudes(grats);
       if (sessions) setMoodSessions(sessions);
+      if (helpfulMarks) setHelpfulMarksGiven(helpfulMarks);
 
       const generatedRooms = generateRooms();
       setRooms(generatedRooms);
@@ -887,7 +890,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const earnedBadges = useMemo((): BadgeKey[] => {
     if (!user) return [];
     const myScore = reputation[user.id] || 0;
-    return BADGES.filter((b) => myScore >= b.threshold).map((b) => b.key);
+    const accountAgeDays = Math.floor((Date.now() - user.createdAt) / (24 * 60 * 60 * 1000));
+    return BADGES.filter((b) => myScore >= b.threshold && accountAgeDays >= b.minDays).map((b) => b.key);
   }, [user, reputation]);
 
   const markMessageHelpful = useCallback(async (messageId: string, roomId: string) => {
@@ -896,6 +900,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const msg = roomMsgs.find((m) => m.id === messageId);
     if (!msg || msg.senderId === user.id || msg.senderId === 'system' || msg.senderId === 'therapist_default') return;
     if (msg.markedHelpfulBy?.includes(user.id)) return;
+
+    // Per-sender daily limit: one helpful mark per sender per day prevents coordinated boosting
+    const today = getDayKey();
+    const todayMarks = helpfulMarksGiven[today] || [];
+    if (todayMarks.includes(msg.senderId)) return;
 
     const updatedMsg: Message = {
       ...msg,
@@ -912,6 +921,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     newReputation[msg.senderId] = (newReputation[msg.senderId] || 0) + 1;
     setReputation(newReputation);
     await setData(KEYS.REPUTATION, newReputation);
+
+    // Update and persist daily marks — keep only last 3 days to prevent storage bloat
+    const updatedTodayMarks = [...todayMarks, msg.senderId];
+    const prunedMarks: Record<string, string[]> = {};
+    for (let i = 0; i < 3; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (helpfulMarksGiven[dk]) prunedMarks[dk] = helpfulMarksGiven[dk];
+    }
+    prunedMarks[today] = updatedTodayMarks;
+    setHelpfulMarksGiven(prunedMarks);
+    await setData(KEYS.HELPFUL_MARKS_GIVEN, prunedMarks);
 
     const newScore = newReputation[msg.senderId];
     const newBadge = BADGES.find((b) => b.threshold === newScore);
@@ -947,7 +969,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setData(KEYS.NOTIFICATIONS, updated);
       return updated;
     });
-  }, [user, messages, reputation]);
+  }, [user, messages, reputation, helpfulMarksGiven]);
 
   const addReaction = useCallback((messageId: string, roomId: string, emoji: string) => {
     if (!user) return;
