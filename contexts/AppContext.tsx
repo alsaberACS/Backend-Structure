@@ -4,7 +4,7 @@ import { getData, setData, KEYS } from '@/lib/storage';
 import type {
   User, CheckIn, Room, Message, AppNotification, MoodType,
   SupportRequest, TherapistQueueItem, Report, SubscriptionTier, BadgeKey, StreakData, Badge,
-  JournalEntry, SafetyPlan, GratitudeEntry,
+  JournalEntry, SafetyPlan, GratitudeEntry, MoodSession,
 } from '@/lib/types';
 import { ROOM_CATEGORIES, SUPPORT_THREAD_TTL_HOURS, PREMIUM_THREAD_TTL_HOURS, THERAPIST_MESSAGE_LIMITS, BADGES, STREAK_MILESTONES, DISTRESSED_MOODS } from '@/lib/types';
 
@@ -59,6 +59,8 @@ interface AppContextValue {
   gratitudes: GratitudeEntry[];
   addGratitude: (text: string) => Promise<void>;
   canPostGratitudeToday: boolean;
+  moodSessions: MoodSession[];
+  addMoodSession: (sessionType: 'breathe' | 'meditate', sessionName: string, preMood: MoodType, postMood: MoodType) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -305,6 +307,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [safetyPlan, setSafetyPlan] = useState<SafetyPlan | null>(null);
   const [pendingSuggestion, setPendingSuggestion] = useState<MoodType | null>(null);
   const [gratitudes, setGratitudes] = useState<GratitudeEntry[]>([]);
+  const [moodSessions, setMoodSessions] = useState<MoodSession[]>([]);
 
   useEffect(() => {
     loadData();
@@ -312,7 +315,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   async function loadData() {
     try {
-      const [u, c, n, con, bl, sr, tq, rep, streak, journal, sp, grats] = await Promise.all([
+      const [u, c, n, con, bl, sr, tq, rep, streak, journal, sp, grats, sessions] = await Promise.all([
         getData<User>(KEYS.USER),
         getData<CheckIn[]>(KEYS.CHECKINS),
         getData<AppNotification[]>(KEYS.NOTIFICATIONS),
@@ -325,6 +328,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         getData<JournalEntry[]>(KEYS.JOURNAL),
         getData<SafetyPlan>(KEYS.SAFETY_PLAN),
         getData<GratitudeEntry[]>(KEYS.GRATITUDES),
+        getData<MoodSession[]>(KEYS.MOOD_SESSIONS),
       ]);
 
       if (u) {
@@ -342,6 +346,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (journal) setJournalEntries(journal);
       if (sp) setSafetyPlan(sp);
       if (grats) setGratitudes(grats);
+      if (sessions) setMoodSessions(sessions);
 
       const generatedRooms = generateRooms();
       setRooms(generatedRooms);
@@ -780,6 +785,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return !gratitudes.some(g => g.userId === user.id && g.dayKey === today);
   }, [gratitudes, user]);
 
+  const addMoodSession = useCallback(async (sessionType: 'breathe' | 'meditate', sessionName: string, preMood: MoodType, postMood: MoodType) => {
+    if (!user) return;
+    const session: MoodSession = {
+      id: generateId(),
+      userId: user.id,
+      sessionType,
+      sessionName,
+      preMood,
+      postMood,
+      createdAt: Date.now(),
+    };
+    const updated = [session, ...moodSessions];
+    setMoodSessions(updated);
+    await setData(KEYS.MOOD_SESSIONS, updated);
+  }, [user, moodSessions]);
+
   const addGratitude = useCallback(async (text: string) => {
     if (!user) return;
     const today = getDayKey();
@@ -1031,6 +1052,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     gratitudes,
     addGratitude,
     canPostGratitudeToday,
+    moodSessions,
+    addMoodSession,
   }), [
     user, setUser, createUser, updateUser, updateSubscription, checkins, addCheckin, todayCheckin,
     rooms, messages, addMessage, notifications, unreadCount,
@@ -1042,6 +1065,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     journalEntries, addJournalEntry, updateJournalEntry, deleteJournalEntry,
     safetyPlan, saveSafetyPlan, pendingSuggestion, clearPendingSuggestion,
     gratitudes, addGratitude, canPostGratitudeToday,
+    moodSessions, addMoodSession,
   ]);
 
   return (
