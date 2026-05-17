@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, Pressable, StyleSheet, Animated, Platform,
+  View, Text, Pressable, StyleSheet, Animated, Platform, ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,6 +11,7 @@ import StaticColors from '@/constants/colors';
 import { useColors } from '@/hooks/useColors';
 const Colors = StaticColors;
 import { useLanguage } from '@/lib/i18n';
+import { MOODS, MoodType } from '@/lib/types';
 
 type Phase = 'idle' | 'inhale' | 'hold' | 'exhale' | 'done';
 
@@ -71,6 +72,9 @@ export default function BreatheScreen() {
   const [cyclesRemaining, setCyclesRemaining] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
+  const [preMood, setPreMood] = useState<MoodType | null>(null);
+  const [postMood, setPostMood] = useState<MoodType | null>(null);
+  const [showTransformation, setShowTransformation] = useState(false);
 
   const circleAnim = useRef(new Animated.Value(0.5)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
@@ -165,6 +169,8 @@ export default function BreatheScreen() {
     stopSession();
     setIsRunning(true);
     setPhase('inhale');
+    setPostMood(null);
+    setShowTransformation(false);
     cycleRef.current = 0;
     phaseIndexRef.current = 0;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -177,6 +183,8 @@ export default function BreatheScreen() {
     setPhase('idle');
     setPhaseLabel('');
     setSecondsLeft(0);
+    setPostMood(null);
+    setShowTransformation(false);
     Animated.timing(circleAnim, {
       toValue: 0.5,
       duration: 800,
@@ -188,6 +196,17 @@ export default function BreatheScreen() {
     if (isRunning) handleStop();
     setSelectedTechnique(technique);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const handleSelectPreMood = (mood: MoodType) => {
+    setPreMood(mood);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const handleSelectPostMood = (mood: MoodType) => {
+    setPostMood(mood);
+    setShowTransformation(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   const circleSize = circleAnim.interpolate({
@@ -211,6 +230,9 @@ export default function BreatheScreen() {
   };
 
   const phaseColor = getPhaseColor();
+
+  const preMoodInfo = preMood ? MOODS.find(m => m.key === preMood) : null;
+  const postMoodInfo = postMood ? MOODS.find(m => m.key === postMood) : null;
 
   return (
     <Animated.View style={[styles.container, { opacity: opacityAnim, backgroundColor: Colors.background }]}>
@@ -285,12 +307,19 @@ export default function BreatheScreen() {
                 <Text style={styles.circlePhaseLabel}>{phaseLabel}</Text>
               </>
             )}
-            {phase === 'done' && (
+            {phase === 'done' && !showTransformation && (
               <>
                 <Text style={{ fontSize: 36 }}>🌟</Text>
                 <Text style={styles.circlePhaseLabel}>
                   {language === 'ar' ? 'أحسنت' : 'Well done'}
                 </Text>
+              </>
+            )}
+            {phase === 'done' && showTransformation && preMoodInfo && postMoodInfo && (
+              <>
+                <Text style={{ fontSize: 28 }}>{preMoodInfo.emoji}</Text>
+                <Text style={{ fontSize: 16, color: 'rgba(255,255,255,0.5)' }}>→</Text>
+                <Text style={{ fontSize: 28 }}>{postMoodInfo.emoji}</Text>
               </>
             )}
           </View>
@@ -313,6 +342,29 @@ export default function BreatheScreen() {
                 : `${selectedTechnique.cycles} cycles · ${selectedTechnique.phases.map(p => p.durationMs / 1000).join('-')}s`}
             </Text>
           </View>
+
+          <View style={styles.moodPickerSection}>
+            <Text style={styles.moodPickerLabel}>
+              {language === 'ar' ? 'كيف تشعر الآن؟' : 'How are you feeling right now?'}
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moodRow}>
+              {MOODS.map((mood) => (
+                <Pressable
+                  key={mood.key}
+                  onPress={() => handleSelectPreMood(mood.key)}
+                  style={[
+                    styles.moodChip,
+                    preMood === mood.key && { backgroundColor: mood.color + '33', borderColor: mood.color },
+                  ]}
+                >
+                  <Text style={styles.moodEmoji}>{mood.emoji}</Text>
+                  <Text style={[styles.moodLabel, preMood === mood.key && { color: mood.color }]}>
+                    {language === 'ar' ? mood.labelAr : mood.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
         </View>
       )}
 
@@ -326,12 +378,49 @@ export default function BreatheScreen() {
         </View>
       )}
 
-      {phase === 'done' && (
+      {phase === 'done' && !showTransformation && (
         <View style={styles.infoArea}>
-          <Text style={styles.doneText}>
+          <Text style={styles.postMoodPrompt}>
+            {language === 'ar' ? 'كيف تشعر الآن؟' : 'How do you feel now?'}
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moodRow}>
+            {MOODS.map((mood) => (
+              <Pressable
+                key={mood.key}
+                onPress={() => handleSelectPostMood(mood.key)}
+                style={[styles.moodChip]}
+              >
+                <Text style={styles.moodEmoji}>{mood.emoji}</Text>
+                <Text style={styles.moodLabel}>
+                  {language === 'ar' ? mood.labelAr : mood.label}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {phase === 'done' && showTransformation && preMoodInfo && postMoodInfo && (
+        <View style={styles.transformationCard}>
+          <View style={styles.transformationRow}>
+            <View style={styles.transformMoodBubble}>
+              <Text style={styles.transformEmoji}>{preMoodInfo.emoji}</Text>
+              <Text style={styles.transformMoodLabel}>
+                {language === 'ar' ? preMoodInfo.labelAr : preMoodInfo.label}
+              </Text>
+            </View>
+            <Ionicons name="arrow-forward" size={22} color="rgba(255,255,255,0.4)" />
+            <View style={styles.transformMoodBubble}>
+              <Text style={styles.transformEmoji}>{postMoodInfo.emoji}</Text>
+              <Text style={[styles.transformMoodLabel, { color: postMoodInfo.color }]}>
+                {language === 'ar' ? postMoodInfo.labelAr : postMoodInfo.label}
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.transformMessage}>
             {language === 'ar'
-              ? 'أكملت جلسة التنفس. خذ لحظة لتلاحظ كيف تشعر الآن.'
-              : 'You completed the session. Take a moment to notice how you feel.'}
+              ? `انتقلت من ${preMoodInfo.labelAr} إلى ${postMoodInfo.labelAr}. عمل رائع.`
+              : `You shifted from ${preMoodInfo.label} to ${postMoodInfo.label}. Great work.`}
           </Text>
         </View>
       )}
@@ -458,8 +547,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   infoArea: {
-    paddingHorizontal: 32,
-    paddingBottom: 16,
+    paddingHorizontal: 24,
+    paddingBottom: 12,
     gap: 8,
     alignItems: 'center',
   },
@@ -490,6 +579,84 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Inter_500Medium',
     color: 'rgba(255,255,255,0.7)',
+  },
+  moodPickerSection: {
+    width: '100%',
+    alignItems: 'center',
+    marginTop: 8,
+    gap: 8,
+  },
+  moodPickerLabel: {
+    fontSize: 13,
+    fontFamily: 'Inter_500Medium',
+    color: 'rgba(255,255,255,0.5)',
+    letterSpacing: 0.2,
+  },
+  moodRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 4,
+  },
+  moodChip: {
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    minWidth: 54,
+  },
+  moodEmoji: {
+    fontSize: 22,
+  },
+  moodLabel: {
+    fontSize: 10,
+    fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.5)',
+    textAlign: 'center',
+  },
+  postMoodPrompt: {
+    fontSize: 16,
+    fontFamily: 'Inter_600SemiBold',
+    color: 'rgba(255,255,255,0.85)',
+    marginBottom: 4,
+  },
+  transformationCard: {
+    marginHorizontal: 24,
+    marginBottom: 8,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.09)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    gap: 10,
+  },
+  transformationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  transformMoodBubble: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  transformEmoji: {
+    fontSize: 32,
+  },
+  transformMoodLabel: {
+    fontSize: 12,
+    fontFamily: 'Inter_500Medium',
+    color: 'rgba(255,255,255,0.6)',
+  },
+  transformMessage: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.65)',
+    textAlign: 'center',
+    lineHeight: 18,
   },
   doneText: {
     fontSize: 15,

@@ -27,7 +27,13 @@
       }
     },
     "web": {
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Nestled — Mental Health Peer Support",
+      "shortName": "Nestled",
+      "description": "A safe, anonymous space for mental health peer support. Daily mood check-ins, guided meditation, breathing exercises, and community connection — in English and Arabic.",
+      "themeColor": "#B85C6E",
+      "backgroundColor": "#0F1A2E",
+      "lang": "en"
     },
     "plugins": [
       [

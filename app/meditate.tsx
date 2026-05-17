@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 import { useLanguage } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
 import { useTheme } from '@/contexts/ThemeContext';
-import { MEDITATION_SESSIONS } from '@/lib/types';
+import { MEDITATION_SESSIONS, MOODS, MoodType } from '@/lib/types';
 
 type Session = typeof MEDITATION_SESSIONS[number];
 type Step = Session['steps'][number];
@@ -27,6 +27,9 @@ export default function MeditateScreen() {
   const [stepIndex, setStepIndex] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [isDone, setIsDone] = useState(false);
+  const [preMood, setPreMood] = useState<MoodType | null>(null);
+  const [postMood, setPostMood] = useState<MoodType | null>(null);
+  const [showTransformation, setShowTransformation] = useState(false);
 
   const progressAnim = useRef(new Animated.Value(0)).current;
   const fadeAnim = useRef(new Animated.Value(1)).current;
@@ -100,6 +103,8 @@ export default function MeditateScreen() {
     stopAll();
     setIsDone(false);
     setIsRunning(true);
+    setPostMood(null);
+    setShowTransformation(false);
     setStepIndex(0);
     elapsedRef.current = 0;
     totalDurationRef.current = getTotalDuration(selectedSession);
@@ -112,7 +117,15 @@ export default function MeditateScreen() {
     stopAll();
     setIsRunning(false);
     setIsDone(false);
+    setPostMood(null);
+    setShowTransformation(false);
     progressAnim.setValue(0);
+  };
+
+  const handleSelectPostMood = (mood: MoodType) => {
+    setPostMood(mood);
+    setShowTransformation(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   const handleBack = () => {
@@ -241,6 +254,28 @@ export default function MeditateScreen() {
                   : `${selectedSession.durationMin} min · ${selectedSession.steps.length} steps`}
               </Text>
             </View>
+            <View style={styles.preMoodSection}>
+              <Text style={styles.preMoodLabel}>
+                {language === 'ar' ? 'كيف تشعر الآن؟' : 'How are you feeling right now?'}
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moodRow}>
+                {MOODS.map((mood) => (
+                  <Pressable
+                    key={mood.key}
+                    onPress={() => { setPreMood(mood.key); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+                    style={[
+                      styles.moodChip,
+                      preMood === mood.key && { backgroundColor: mood.color + '33', borderColor: mood.color },
+                    ]}
+                  >
+                    <Text style={styles.moodChipEmoji}>{mood.emoji}</Text>
+                    <Text style={[styles.moodChipLabel, preMood === mood.key && { color: mood.color }]}>
+                      {language === 'ar' ? mood.labelAr : mood.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
           </View>
         )}
 
@@ -263,7 +298,66 @@ export default function MeditateScreen() {
           </Animated.View>
         )}
 
-        {isDone && (
+        {isDone && !showTransformation && (
+          <View style={styles.doneState}>
+            <Text style={styles.doneEmoji}>🌟</Text>
+            <Text style={styles.doneTitle}>
+              {language === 'ar' ? 'أتممت الجلسة' : 'Session Complete'}
+            </Text>
+            <Text style={[styles.postMoodPrompt, isRTL && { textAlign: 'right' }]}>
+              {language === 'ar' ? 'كيف تشعر الآن؟' : 'How do you feel now?'}
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moodRow}>
+              {MOODS.map((mood) => (
+                <Pressable
+                  key={mood.key}
+                  onPress={() => handleSelectPostMood(mood.key)}
+                  style={[styles.moodChip]}
+                >
+                  <Text style={styles.moodChipEmoji}>{mood.emoji}</Text>
+                  <Text style={styles.moodChipLabel}>
+                    {language === 'ar' ? mood.labelAr : mood.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {isDone && showTransformation && preMood && postMood && (() => {
+          const pre = MOODS.find(m => m.key === preMood);
+          const post = MOODS.find(m => m.key === postMood);
+          return pre && post ? (
+            <View style={styles.doneState}>
+              <Text style={styles.doneEmoji}>🌟</Text>
+              <Text style={styles.doneTitle}>
+                {language === 'ar' ? 'أتممت الجلسة' : 'Session Complete'}
+              </Text>
+              <View style={styles.transformCard}>
+                <View style={styles.transformRow}>
+                  <View style={styles.transformBubble}>
+                    <Text style={styles.transformEmoji}>{pre.emoji}</Text>
+                    <Text style={styles.transformLabel}>{language === 'ar' ? pre.labelAr : pre.label}</Text>
+                  </View>
+                  <Ionicons name="arrow-forward" size={20} color="rgba(255,255,255,0.35)" />
+                  <View style={styles.transformBubble}>
+                    <Text style={styles.transformEmoji}>{post.emoji}</Text>
+                    <Text style={[styles.transformLabel, { color: post.color }]}>
+                      {language === 'ar' ? post.labelAr : post.label}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.transformMsg}>
+                  {language === 'ar'
+                    ? `انتقلت من ${pre.labelAr} إلى ${post.labelAr}. عمل رائع.`
+                    : `You shifted from ${pre.label} to ${post.label}. Great work.`}
+                </Text>
+              </View>
+            </View>
+          ) : null;
+        })()}
+
+        {isDone && showTransformation && (!preMood || !postMood) && (
           <View style={styles.doneState}>
             <Text style={styles.doneEmoji}>🌟</Text>
             <Text style={styles.doneTitle}>
@@ -271,8 +365,8 @@ export default function MeditateScreen() {
             </Text>
             <Text style={[styles.doneDesc, isRTL && { textAlign: 'right' }]}>
               {language === 'ar'
-                ? 'خذ لحظة لتلاحظ كيف تشعر الآن. الهدوء الذي وجدته موجود دائماً.'
-                : 'Take a moment to notice how you feel. The calm you found is always available to you.'}
+                ? 'خذ لحظة لتلاحظ كيف تشعر الآن.'
+                : 'Take a moment to notice how you feel.'}
             </Text>
           </View>
         )}
@@ -281,7 +375,7 @@ export default function MeditateScreen() {
       <View style={[styles.controls, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 16) }]}>
         {!isRunning ? (
           <Pressable
-            onPress={isDone ? () => { setIsDone(false); progressAnim.setValue(0); } : handleStart}
+            onPress={isDone ? () => { setIsDone(false); setPostMood(null); setShowTransformation(false); progressAnim.setValue(0); } : handleStart}
             style={({ pressed }) => [
               styles.startBtn,
               { backgroundColor: selectedSession.color },
@@ -488,7 +582,7 @@ function makeStyles(Colors: ReturnType<typeof useColors>, isDark: boolean) {
       textAlign: 'center',
       lineHeight: 26,
     },
-    doneState: { alignItems: 'center', gap: 16 },
+    doneState: { alignItems: 'center', gap: 14, width: '100%' },
     doneEmoji: { fontSize: 56 },
     doneTitle: {
       fontSize: 26,
@@ -501,6 +595,75 @@ function makeStyles(Colors: ReturnType<typeof useColors>, isDark: boolean) {
       color: 'rgba(255,255,255,0.65)',
       textAlign: 'center',
       lineHeight: 22,
+    },
+    postMoodPrompt: {
+      fontSize: 15,
+      fontFamily: 'Inter_500Medium',
+      color: 'rgba(255,255,255,0.7)',
+      marginTop: 4,
+    },
+    preMoodSection: {
+      width: '100%',
+      alignItems: 'center',
+      marginTop: 16,
+      gap: 10,
+    },
+    preMoodLabel: {
+      fontSize: 13,
+      fontFamily: 'Inter_500Medium',
+      color: 'rgba(255,255,255,0.5)',
+    },
+    moodRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingHorizontal: 4,
+    },
+    moodChip: {
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      borderRadius: 14,
+      backgroundColor: 'rgba(255,255,255,0.06)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.1)',
+      minWidth: 52,
+    },
+    moodChipEmoji: { fontSize: 22 },
+    moodChipLabel: {
+      fontSize: 10,
+      fontFamily: 'Inter_400Regular',
+      color: 'rgba(255,255,255,0.5)',
+      textAlign: 'center',
+    },
+    transformCard: {
+      width: '100%',
+      padding: 16,
+      borderRadius: 18,
+      backgroundColor: 'rgba(255,255,255,0.08)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.12)',
+      alignItems: 'center',
+      gap: 12,
+    },
+    transformRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 16,
+    },
+    transformBubble: { alignItems: 'center', gap: 4 },
+    transformEmoji: { fontSize: 30 },
+    transformLabel: {
+      fontSize: 11,
+      fontFamily: 'Inter_500Medium',
+      color: 'rgba(255,255,255,0.55)',
+    },
+    transformMsg: {
+      fontSize: 13,
+      fontFamily: 'Inter_400Regular',
+      color: 'rgba(255,255,255,0.6)',
+      textAlign: 'center',
+      lineHeight: 18,
     },
     controls: {
       paddingHorizontal: 28,

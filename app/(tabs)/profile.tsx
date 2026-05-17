@@ -19,6 +19,41 @@ import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 const Colors = StaticColors;
+
+const journeyStyles = StyleSheet.create({
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 10,
+  },
+  cell: {
+    flex: 1,
+    minWidth: '45%',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    alignItems: 'center',
+    gap: 6,
+  },
+  cellIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cellValue: {
+    fontSize: 26,
+    fontFamily: 'Inter_700Bold',
+  },
+  cellLabel: {
+    fontSize: 11,
+    fontFamily: 'Inter_400Regular',
+    textAlign: 'center',
+  },
+});
+
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 function formatHour(h: number, isArabic: boolean): string {
   if (isArabic) {
@@ -285,12 +320,58 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statCard}>
-            <Text style={styles.statNumber}>
-              {checkins.length > 0
-                ? Math.ceil((Date.now() - checkins[checkins.length - 1].createdAt) / 86400000)
-                : 0}
+            <Text style={styles.statNumber}>{streakData.currentStreak}</Text>
+            <Text style={styles.statLabel}>{language === 'ar' ? 'الاستمرارية' : 'Current Streak'}</Text>
+          </View>
+        </View>
+
+        {/* ─── MY JOURNEY STATS ─── */}
+        <View style={[styles.section, { marginTop: 8 }]}>
+          <View style={[styles.sectionTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="map-outline" size={15} color={Colors.text} />
+            <Text style={styles.sectionTitle}>
+              {language === 'ar' ? 'رحلتي' : 'My Journey'}
             </Text>
-            <Text style={styles.statLabel}>{tr(t.profile.daysActive, language)}</Text>
+          </View>
+          <View style={journeyStyles.grid}>
+            <View style={[journeyStyles.cell, { backgroundColor: Colors.surface, borderColor: Colors.borderLight }]}>
+              <View style={[journeyStyles.cellIcon, { backgroundColor: Colors.primary + '18' }]}>
+                <Ionicons name="flame" size={20} color={Colors.primary} />
+              </View>
+              <Text style={[journeyStyles.cellValue, { color: Colors.text }]}>{streakData.longestStreak}</Text>
+              <Text style={[journeyStyles.cellLabel, { color: Colors.textSecondary }]}>
+                {language === 'ar' ? 'أطول استمرارية' : 'Longest Streak'}
+              </Text>
+            </View>
+            <View style={[journeyStyles.cell, { backgroundColor: Colors.surface, borderColor: Colors.borderLight }]}>
+              <View style={[journeyStyles.cellIcon, { backgroundColor: Colors.accent + '18' }]}>
+                <Ionicons name="book" size={20} color={Colors.accent} />
+              </View>
+              <Text style={[journeyStyles.cellValue, { color: Colors.text }]}>{journalEntries.length}</Text>
+              <Text style={[journeyStyles.cellLabel, { color: Colors.textSecondary }]}>
+                {language === 'ar' ? 'مدخلات اليومية' : 'Journal Entries'}
+              </Text>
+            </View>
+            <View style={[journeyStyles.cell, { backgroundColor: Colors.surface, borderColor: Colors.borderLight }]}>
+              <View style={[journeyStyles.cellIcon, { backgroundColor: Colors.success + '18' }]}>
+                <Ionicons name="star" size={20} color={Colors.success} />
+              </View>
+              <Text style={[journeyStyles.cellValue, { color: Colors.text }]}>{earnedBadges.length}</Text>
+              <Text style={[journeyStyles.cellLabel, { color: Colors.textSecondary }]}>
+                {language === 'ar' ? 'شارات مكتسبة' : 'Badges Earned'}
+              </Text>
+            </View>
+            <View style={[journeyStyles.cell, { backgroundColor: Colors.surface, borderColor: Colors.borderLight }]}>
+              <View style={[journeyStyles.cellIcon, { backgroundColor: Colors.secondary + '18' }]}>
+                <Ionicons name="calendar" size={20} color={Colors.secondary} />
+              </View>
+              <Text style={[journeyStyles.cellValue, { color: Colors.text }]}>
+                {Math.max(1, Math.ceil((Date.now() - user.createdAt) / 86400000))}
+              </Text>
+              <Text style={[journeyStyles.cellLabel, { color: Colors.textSecondary }]}>
+                {language === 'ar' ? 'يوم كعضو' : 'Days as Member'}
+              </Text>
+            </View>
           </View>
         </View>
 

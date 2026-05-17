@@ -315,6 +315,26 @@ export interface SafetyPlan {
 
 export const DISTRESSED_MOODS: MoodType[] = ['anxious', 'overwhelmed', 'sad', 'lonely', 'angry'];
 
+export interface GratitudeEntry {
+  id: string;
+  userId: string;
+  username: string;
+  text: string;
+  createdAt: number;
+  dayKey: string;
+  isSimulated?: boolean;
+}
+
+export interface MoodSession {
+  id: string;
+  userId: string;
+  sessionType: 'breathe' | 'meditate';
+  sessionName: string;
+  preMood: MoodType;
+  postMood: MoodType;
+  createdAt: number;
+}
+
 export const MEDITATION_SESSIONS = [
   {
     key: 'body-scan',

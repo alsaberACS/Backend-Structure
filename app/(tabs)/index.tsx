@@ -20,11 +20,30 @@ import { getDailyAffirmation } from '@/lib/affirmations';
 import { scheduleStreakReminderIfNeeded } from '@/lib/notifications';
 
 const Colors = StaticColors;
+
+const SIMULATED_GRATITUDES = (() => {
+  const now = Date.now();
+  return [
+    { id: 'sg1', text: 'Grateful for the sunlight through my window this morning.', username: 'Layla', createdAt: now - 7 * 60000 },
+    { id: 'sg2', text: 'Today I am thankful for a friend who checked in on me.', username: 'Omar', createdAt: now - 22 * 60000 },
+    { id: 'sg3', text: 'My body carried me through another hard day. I am grateful for that.', username: 'Sara', createdAt: now - 65 * 60000 },
+    { id: 'sg4', text: 'Grateful for the small moments of quiet before the day starts.', username: 'Ahmed', createdAt: now - 2 * 3600000 },
+    { id: 'sg5', text: 'This community makes me feel less alone. Thank you.', username: 'Hana', createdAt: now - 3 * 3600000 },
+    { id: 'sg6', text: 'Grateful for music that says what I cannot put into words.', username: 'Reem', createdAt: now - 5 * 3600000 },
+    { id: 'sg7', text: 'Thankful that hard days do not last forever.', username: 'Yusuf', createdAt: now - 7 * 3600000 },
+    { id: 'sg8', text: 'امتنان لكل لحظة هادئة في يوم مزدحم.', username: 'مريم', createdAt: now - 9 * 3600000 },
+    { id: 'sg9', text: 'I am grateful for a kind stranger who smiled at me today.', username: 'Dina', createdAt: now - 12 * 3600000 },
+    { id: 'sg10', text: 'Grateful for fresh air and a short walk that cleared my head.', username: 'Khalid', createdAt: now - 16 * 3600000 },
+    { id: 'sg11', text: 'أنا ممتنة لكل شخص دعمني بصمت دون أن يطلب شيئاً.', username: 'فاطمة', createdAt: now - 20 * 3600000 },
+    { id: 'sg12', text: 'Grateful for my own resilience — I did not give up today.', username: 'Rami', createdAt: now - 23 * 3600000 },
+  ];
+})();
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const Colors = useColors();
   const { isDark } = useTheme();
-  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed, streakData, pendingMilestone, clearPendingMilestone, pendingBadge, clearPendingBadge, pendingSuggestion, clearPendingSuggestion } = useApp();
+  const { user, todayCheckin, checkins, rooms, requestTherapist, canMessageTherapist, therapistMessagesUsed, streakData, pendingMilestone, clearPendingMilestone, pendingBadge, clearPendingBadge, pendingSuggestion, clearPendingSuggestion, gratitudes, addGratitude, canPostGratitudeToday } = useApp();
   const { language, t, isRTL } = useLanguage();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const affirmation = getDailyAffirmation();
@@ -94,6 +113,25 @@ export default function HomeScreen() {
     }
     return { grid, monthName: today.toLocaleDateString(language === 'ar' ? 'ar' : 'en', { month: 'long', year: 'numeric' }) };
   }
+
+  const [gratitudeText, setGratitudeText] = useState('');
+  const [gratitudePosting, setGratitudePosting] = useState(false);
+
+  const handlePostGratitude = async () => {
+    if (!gratitudeText.trim() || !canPostGratitudeToday || gratitudePosting) return;
+    setGratitudePosting(true);
+    try {
+      await addGratitude(gratitudeText.trim());
+      setGratitudeText('');
+    } finally {
+      setGratitudePosting(false);
+    }
+  };
+
+  const allGratitudes = React.useMemo(() => {
+    const real = gratitudes.map(g => ({ id: g.id, text: g.text, username: g.username, createdAt: g.createdAt }));
+    return [...real, ...SIMULATED_GRATITUDES].sort((a, b) => b.createdAt - a.createdAt);
+  }, [gratitudes]);
 
   const [showTherapistConsent, setShowTherapistConsent] = useState(false);
   const [showMessageForm, setShowMessageForm] = useState(false);
@@ -618,7 +656,62 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {/* ─── SECTION 8: YOUR PLAN (always last) ─── */}
+        {/* ─── SECTION 8: GRATITUDE WALL ─── */}
+        <View style={styles.section}>
+          <View style={[styles.sectionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.sectionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={styles.sectionIcon}>🌻</Text>
+              <Text style={[styles.sectionHeading, rtlText]}>
+                {language === 'ar' ? 'جدار الامتنان' : 'Gratitude Wall'}
+              </Text>
+            </View>
+          </View>
+
+          {canPostGratitudeToday ? (
+            <View style={[styles.gratInputRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <TextInput
+                style={[styles.gratInput, { backgroundColor: Colors.surface, color: Colors.text, borderColor: Colors.borderLight }, isRTL && { textAlign: 'right' }]}
+                placeholder={language === 'ar' ? 'أنا ممتن لـ…' : 'I am grateful for…'}
+                placeholderTextColor={Colors.textTertiary}
+                value={gratitudeText}
+                onChangeText={setGratitudeText}
+                maxLength={120}
+                returnKeyType="send"
+                onSubmitEditing={handlePostGratitude}
+              />
+              <Pressable
+                onPress={handlePostGratitude}
+                disabled={!gratitudeText.trim() || gratitudePosting}
+                style={({ pressed }) => [
+                  styles.gratSendBtn,
+                  { backgroundColor: Colors.primary },
+                  (!gratitudeText.trim() || gratitudePosting) && { opacity: 0.45 },
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <Ionicons name="send" size={16} color="#FFF" />
+              </Pressable>
+            </View>
+          ) : (
+            <View style={[styles.gratPostedBadge, { backgroundColor: Colors.success + '18', borderColor: Colors.success + '40' }]}>
+              <Ionicons name="checkmark-circle" size={15} color={Colors.success} />
+              <Text style={[styles.gratPostedText, { color: Colors.success }]}>
+                {language === 'ar' ? 'شاركت امتنانك اليوم ✓' : 'You shared your gratitude today ✓'}
+              </Text>
+            </View>
+          )}
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gratWallRow}>
+            {allGratitudes.map((g) => (
+              <View key={g.id} style={[styles.gratCard, { backgroundColor: Colors.surface, borderColor: Colors.borderLight }]}>
+                <Text style={[styles.gratCardText, { color: Colors.text }]} numberOfLines={4}>{g.text}</Text>
+                <Text style={[styles.gratCardUser, { color: Colors.textTertiary }]}>— {g.username}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* ─── SECTION 9: YOUR PLAN (always last) ─── */}
         <Pressable
           onPress={() => router.push('/plans')}
           style={({ pressed }) => [styles.planBanner, pressed && { opacity: 0.9 }, isRTL && { flexDirection: 'row-reverse' }]}
@@ -954,6 +1047,75 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_700Bold',
     color: Colors.text,
     letterSpacing: -0.2,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  sectionIcon: {
+    fontSize: 18,
+  },
+  gratInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  gratInput: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+  },
+  gratSendBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gratPostedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  gratPostedText: {
+    fontSize: 13,
+    fontFamily: 'Inter_500Medium',
+  },
+  gratWallRow: {
+    paddingVertical: 4,
+    gap: 10,
+  },
+  gratCard: {
+    width: 155,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    gap: 10,
+    justifyContent: 'space-between',
+  },
+  gratCardText: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    lineHeight: 19,
+    flex: 1,
+  },
+  gratCardUser: {
+    fontSize: 11,
+    fontFamily: 'Inter_500Medium',
   },
   insightRow: {
     flexDirection: 'row',
