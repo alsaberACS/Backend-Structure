@@ -20,6 +20,7 @@ interface AppContextValue {
   rooms: Room[];
   messages: Record<string, Message[]>;
   addMessage: (roomId: string, body: string) => Promise<Message | null>;
+  helpfulMarksGiven: Record<string, string[]>;
   notifications: AppNotification[];
   unreadCount: number;
   markNotificationRead: (id: string) => void;
@@ -316,7 +317,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   async function loadData() {
     try {
-      const [u, c, n, con, bl, sr, tq, rep, streak, journal, sp, grats, sessions, helpfulMarks] = await Promise.all([
+      const [u, c, n, con, bl, sr, tq, rep, streak, journal, sp, grats, sessions, helpfulMarks, msgs] = await Promise.all([
         getData<User>(KEYS.USER),
         getData<CheckIn[]>(KEYS.CHECKINS),
         getData<AppNotification[]>(KEYS.NOTIFICATIONS),
@@ -331,6 +332,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         getData<GratitudeEntry[]>(KEYS.GRATITUDES),
         getData<MoodSession[]>(KEYS.MOOD_SESSIONS),
         getData<Record<string, string[]>>(KEYS.HELPFUL_MARKS_GIVEN),
+        getData<Record<string, Message[]>>(KEYS.MESSAGES),
       ]);
 
       if (u) {
@@ -350,6 +352,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (grats) setGratitudes(grats);
       if (sessions) setMoodSessions(sessions);
       if (helpfulMarks) setHelpfulMarksGiven(helpfulMarks);
+      if (msgs) setMessages(msgs);
 
       const generatedRooms = generateRooms();
       setRooms(generatedRooms);
@@ -536,10 +539,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       flagged: false,
       hidden: false,
     };
-    setMessages((prev) => ({
-      ...prev,
-      [roomId]: [...(prev[roomId] || []), msg],
-    }));
+    setMessages((prev) => {
+      const existing = prev[roomId] || [];
+      const updated = [...existing, msg];
+      // Keep last 200 messages per room to prevent storage bloat
+      const pruned = updated.length > 200 ? updated.slice(-200) : updated;
+      const next = { ...prev, [roomId]: pruned };
+      setData(KEYS.MESSAGES, next);
+      return next;
+    });
     return msg;
   }, [user]);
 
@@ -1035,6 +1043,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     rooms,
     messages,
     addMessage,
+    helpfulMarksGiven,
     notifications,
     unreadCount,
     markNotificationRead,
@@ -1078,7 +1087,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addMoodSession,
   }), [
     user, setUser, createUser, updateUser, updateSubscription, checkins, addCheckin, todayCheckin,
-    rooms, messages, addMessage, notifications, unreadCount,
+    rooms, messages, addMessage, helpfulMarksGiven, notifications, unreadCount,
     markNotificationRead, markAllRead, consents, giveConsent,
     blockedUsers, blockUser, supportRequests, requestSupport,
     therapistQueue, requestTherapist, canMessageTherapist, therapistMessagesUsed,

@@ -25,7 +25,7 @@ export default function RoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { language, t, isRTL } = useLanguage();
-  const { user, messages, addMessage, rooms, blockUser, blockedUsers, reportContent, markMessageHelpful, addReaction, reputation } = useApp();
+  const { user, messages, addMessage, rooms, blockUser, blockedUsers, reportContent, markMessageHelpful, addReaction, reputation, helpfulMarksGiven } = useApp();
 
   const room = rooms.find((r) => r.id === id);
   const allRoomMessages = messages[id || ''] || [];
@@ -241,19 +241,28 @@ export default function RoomScreen() {
     return earned.length > 0 ? earned[earned.length - 1].key : null;
   }, [reputation]);
 
-  const renderMessage = useCallback(({ item }: { item: Message }) => (
-    <MessageBubble
-      message={item}
-      isOwn={item.senderId === user?.id}
-      onLongPress={() => handleLongPress(item)}
-      onMarkHelpful={() => markMessageHelpful(item.id, id || '')}
-      onReaction={(emoji) => addReaction(item.id, id || '', emoji)}
-      onReport={item.senderId !== user?.id && !item.isSystem ? () => openReportFor(item) : undefined}
-      senderBadge={getSenderBadge(item.senderId)}
-      alreadyMarkedHelpful={item.markedHelpfulBy?.includes(user?.id || '') || false}
-      currentUserId={user?.id}
-    />
-  ), [user?.id, markMessageHelpful, addReaction, id, getSenderBadge, openReportFor, handleLongPress]);
+  const todayKey = useMemo(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, []);
+
+  const renderMessage = useCallback(({ item }: { item: Message }) => {
+    const markedThisMessage = item.markedHelpfulBy?.includes(user?.id || '') || false;
+    const markedSenderToday = (helpfulMarksGiven[todayKey] || []).includes(item.senderId);
+    return (
+      <MessageBubble
+        message={item}
+        isOwn={item.senderId === user?.id}
+        onLongPress={() => handleLongPress(item)}
+        onMarkHelpful={() => markMessageHelpful(item.id, id || '')}
+        onReaction={(emoji) => addReaction(item.id, id || '', emoji)}
+        onReport={item.senderId !== user?.id && !item.isSystem ? () => openReportFor(item) : undefined}
+        senderBadge={getSenderBadge(item.senderId)}
+        alreadyMarkedHelpful={markedThisMessage || markedSenderToday}
+        currentUserId={user?.id}
+      />
+    );
+  }, [user?.id, markMessageHelpful, addReaction, id, getSenderBadge, openReportFor, handleLongPress, helpfulMarksGiven, todayKey]);
 
   return (
     <KeyboardAvoidingView
@@ -345,6 +354,22 @@ export default function RoomScreen() {
           ))}
         </View>
       )}
+
+      {(() => {
+        const accountAgeMs = Date.now() - (user?.createdAt || 0);
+        const hoursLeft = Math.ceil((24 * 60 * 60 * 1000 - accountAgeMs) / 3_600_000);
+        if (accountAgeMs >= 24 * 60 * 60 * 1000) return null;
+        return (
+          <View style={styles.newAccountBanner}>
+            <Ionicons name="time-outline" size={14} color="#92400e" />
+            <Text style={styles.newAccountBannerText}>
+              {language === 'ar'
+                ? `يمكنك النشر بعد ${hoursLeft} ساعة`
+                : `Posting unlocks in ${hoursLeft} hour${hoursLeft === 1 ? '' : 's'}`}
+            </Text>
+          </View>
+        );
+      })()}
 
       <FlatList
         ref={flatListRef}
@@ -954,6 +979,21 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     color: Colors.textSecondary,
     lineHeight: 18,
+  },
+  newAccountBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#fef3c7',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#fde68a',
+  },
+  newAccountBannerText: {
+    fontSize: 12,
+    fontFamily: 'Inter_500Medium',
+    color: '#92400e',
   },
   typingRow: {
     flexDirection: 'row',
